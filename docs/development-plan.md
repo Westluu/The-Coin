@@ -17,13 +17,13 @@ Find the fun with rough prototypes first, then make one piece look finished, the
 
 ## Questions to prove
 
-Fifteen questions, ordered by risk. The three riskiest are Q3 (stamp), Q9 (casino) and Q2 (sweeping): each is unproven by other games and sits in the core loop, so test them first.
+Fifteen questions, ordered by risk. The three riskiest are Q3 (stamp), Q9 (casino) and Q2 (sweeping): each is unproven by other games and sits in the core loop, so test them first. Q3 is answered: stamp timing wasn't fun, so stamping is automatic.
 
 | # | Question | User story | Why we ask | Passes when | Test |
 |---|---|---|---|---|---|
 | Q1 | Is smashing satisfying on its own? | As a player, I want smashing junk to feel crunchy and powerful, so I enjoy the first minutes before any upgrades. | First thing anyone touches; at least seven smashing games already exist. | Testers keep smashing after there's nothing to gain. | Prototype 1 |
 | Q2 | Does sweeping make players want the robot vacuum? | As a player, I want sweeping to be fine at first and then grow into a chore, so the robot vacuum feels like a relief when it arrives. | Sweeping exists to set up the first automation (pillar 2); too much chore too early and players quit before the vacuum. | Testers sweep without complaint at first, start wishing for help as piles grow, and feel relief when the vacuum takes over. | Prototype 1, with a test vacuum switched on around minute 5 |
-| Q3 | Is stamp timing worth keeping as the signature skill? | As a player, I want stamping to take skill, so a Perfect coin feels earned. | It's what sets the game apart, and it's repeated hundreds of times. | Testers keep stamping by hand even with an auto-stamper. | Prototype 2 |
+| Q3 | Is stamp timing worth keeping as the signature skill? | As a player, I want stamping to take skill, so a Perfect coin feels earned. | It's what sets the game apart, and it's repeated hundreds of times. | **Answered no** (Prototype 2 playtest, Dec 5, 2026): the swinging-press timing wasn't fun. Stamping is now automatic, and mint machine upgrades take its place. | Prototype 2 |
 | Q4 | Does the melt timer feel like juggling or waiting? | As a player, I want processing time to free me for other jobs, so I never stand around. | Timers only work if there's always something else to do. | Testers do other jobs while it melts, unprompted. | Prototype 2 |
 | Q5 | Is the mint room plus net step worth it? | As a player, I want loading the machine to be quick and fun, so moving stuff never feels like busywork. | Open question; an extra hand-off a cursor doesn't make fun. | Testers prefer it over sweeping straight into the hopper. | Prototype 2 (side by side) |
 | Q6 | Is protecting things fun or stressful? | As a player, I want to juggle the tank, coin pile and machine during bot attacks, so I feel like I'm barely holding the chaos together. | Chaos is pillar 1, but too much tips into overwhelm. | Testers make deliberate choices and laugh when it goes wrong. | Prototype 3 |
@@ -44,7 +44,7 @@ Five throwaway prototypes, each a few days of greybox (boxes and placeholder sha
 | Prototype | Question it answers | Done when |
 |---|---|---|
 | 1. The toy: smash and sweep | Is smashing fun for 2 minutes with no upgrades and no goal, and does sweeping make you want the vacuum? | A tester keeps smashing after there's nothing to gain, and is glad when the test vacuum takes over sweeping |
-| 2. The mint machine | Do netting, the melt timer and the stamp hit feel like juggling, or just waiting? | Testers use the melt time to do something else without being told |
+| 2. The mint machine | Do netting and the melt timer feel like juggling, or just waiting? | Testers use the melt time to do something else without being told |
 | 3. Triage | Is protecting Bubbles' tank, the coin pile and the machine from a few junkbots fun or just stressful? | Testers make choices about what to save, and smile while doing it |
 | 4. One casino game | Is the coin pusher fun with your own fake coins? | Testers want to drop "just one more" |
 | 5. Camera | Does the angled top-down view read well on a phone? | All of the above plays comfortably with one finger |
@@ -97,15 +97,15 @@ Model the numbers in a spreadsheet before coding them, alongside the prototypes.
 What to model for this game:
 
 - Junk order prices and what each tier yields
-- Metal values and stamp-grade multipliers (coin value = metal × grade)
-- Mint machine batch time and upgrade costs
+- Metal values (coin value comes from the metal tier)
+- Mint machine upgrades and their costs: melt speed, batch size, coins per batch, hopper size
 - Casino payout odds per game (players should come out ahead on average)
 - Tank prices for each run, and how long each run takes to afford its tank
 - Prestige perks (tank decorations) and how much they speed up the next run
 
 ## Rough 10-minute slice and playtesting
 
-Combine the prototypes that worked into one ugly 10-minute build: order junk, smash, sweep, net, stamp, one slot machine, one or two junkbots and Bubbles' tank. It answers one question: does the whole loop make people want to keep going?
+Combine the prototypes that worked into one ugly 10-minute build: order junk, smash, sweep, net, melt, one slot machine, one or two junkbots and Bubbles' tank. It answers one question: does the whole loop make people want to keep going?
 
 Playtesting rules:
 
@@ -119,7 +119,7 @@ Playtesting rules:
 
 Only after the rough slice proves the loop is fun: build the first 30 minutes at final quality. It proves the game can look and feel finished, and it becomes the demo and the trailer footage. Building it before the fun is proven is the classic mistake.
 
-- **Content:** run 1 from the fishbowl, junk ordering, smashing, sweeping, the mint machine, stamping, the first slot machine and the first junkbots.
+- **Content:** run 1 from the fishbowl, junk ordering, smashing, sweeping, the mint machine and its first upgrades, the first slot machine and the first junkbots.
 - **Final quality:** real art style, sound for every smash, sweep, melt and stamp, screen shake and particles.
 - **End on a hook:** the Compactor bursting out of the junkyard, or a teaser of it.
 - **Bug-free and balanced**, since it will be the first thing players and streamers see.
@@ -130,7 +130,7 @@ Sort every feature into must, should, could and won't. "Could" goes first when t
 
 | Tier | Features |
 |---|---|
-| Must | Smashing, sweeping, mint machine with stamp timing, coins and cash, one casino game, junk orders, a few junkbot types, Bubbles' tank defence, run 1 with its boss, one prestige |
+| Must | Smashing, sweeping, mint machine with upgrades, coins and cash, one casino game, junk orders, a few junkbot types, Bubbles' tank defence, run 1 with its boss, one prestige |
 | Should | Five tank runs and their bosses, more casino games, metal tiers up to platinum, automation ladder, hammer types |
 | Could | Bounty bosses, scrap-eater, taming bots into helpers, buying the casino, endless space tanks, local junk per city |
 | Won't (for now) | Free conveyor building, alloys, third-person view, heat and raids |

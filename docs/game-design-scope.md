@@ -16,14 +16,14 @@ A chaotic, cute-crook incremental: order junk, smash it, sweep up the scrap, min
 
 ## Core loop and currencies
 
-The loop: order junk → smash it → sweep it to the mint room → net it into the mint machine → stamp coins → haul them to the casino → gamble → cash → upgrade.
+The loop: order junk → smash it → sweep it to the mint room → net it into the mint machine → it melts and stamps coins → haul them to the casino → gamble → cash → upgrade.
 
 | Currency | Where it comes from | What it buys | Notes |
 |---|---|---|---|
 | Fake coins | The stamp press | Nothing, except play at the casino | Pile up in the workshop; junkbot thieves go after them |
 | Cash | Casino winnings | Everything: junk orders, upgrades, repairs, Bubbles' tanks | Safe once banked |
 
-The casino is the only bridge, so it is how you progress. Coin value = metal tier × stamp grade.
+The casino is the only bridge, so it is how you progress. Coin value comes from the metal tier; mint machine upgrades make more coins, faster.
 
 ## Goal and story
 
@@ -51,18 +51,18 @@ One view for the whole game: an angled top-down look at the workshop, with your 
 - Zoom, not a different view, for the big hits: zoom in on the junkyard or the mint machine's press from the same angle, pull out to see everything.
 - Fights happen on the same map, in the workshop or the junkyard out back. No separate arena.
 - Edge alerts while zoomed in ("vacuum-bot heading for the pile"), one tap to jump there.
-- Same controls everywhere: swipe or swing to smash, tap to grab, drag to fling, drag to sweep, tap to stamp.
+- Same controls everywhere: swipe or swing to smash, tap to grab, drag to fling, drag to sweep.
 
 ## Stations and flow
 
-Two rooms and one machine: smash junk in the junkyard, sweep the scrap into the mint room, net it into the mint machine, and stamp the coins that come out. The furnace and stamp press are now one machine.
+Two rooms and one machine: smash junk in the junkyard, sweep the scrap into the mint room, net it into the mint machine, which melts it and stamps the coins by itself. The furnace and stamp press are now one machine.
 
 1. Order junk, from the free rusted heap up to premium crates.
 2. Smash junk and junkbots in the junkyard.
 3. Sweep the scrap into the mint room with big, generous swipes.
 4. Net the scrap into the mint machine's hopper.
 5. The machine melts it in a few seconds while you go smash the next batch.
-6. Ding: hit the stamp timing for Bad, Passable or Perfect coins.
+6. Ding: the press stamps the batch into coins by itself, and they fly onto the coin pile.
 7. Haul the coins to the casino and gamble them into cash.
 8. Spend the cash on upgrades and automation.
 
@@ -71,14 +71,14 @@ Two rooms and one machine: smash junk in the junkyard, sweep the scrap into the 
 | Ordering junk | Pick an order each time | Auto-ordering on a schedule |
 | Sweeping | Drag to sweep | Robot vacuum |
 | Loading the machine | Net scrap into the hopper | Conveyor belt into the machine |
-| Stamping | Tap the timing (can hit Perfect) | Auto-stamper (always Passable) |
 | Coins to the casino | Drag a coin bag | Coin cart, then pneumatic tube |
 
 - Processing time stays short: 5 to 10 seconds per batch early on, faster with upgrades, and there is always something else to do meanwhile. Never idle waiting.
 - The machine visibly works: glowing, shaking, a progress gauge and a ding when done.
 - Sweeping is fine at first and grows into a chore on purpose: big swipes clear small early piles, but as junk arrives faster the piles outgrow your hand. The point is to make you want the robot vacuum, the first automation, which arrives about 5 minutes in, right when sweeping starts to drag.
 - Backlogs pile up where you can see them, and your hands can always step in.
-- Automation gives the average, your hands give the best: only manual stamps hit Perfect, so hands-on play stays worth it late in the game.
+- Stamping is automatic. The mint machine grows through upgrades instead: faster melting, bigger batches, more coins per batch and a bigger hopper.
+- Your hands still beat automation where it counts: smashing bots fast for 5 to 10 times the scrap, shiny junk, fighting bots and the casino games.
 - Metal still matters: what goes into the machine decides the coin.
 
 ## Junk and metals
@@ -134,7 +134,7 @@ Every fight-back move has a warning (at least half a second), a counter, and a s
 | Sponge-bot | Drinks the tank's water | Squeeze it out |
 | Vacuum-bot | Sucks coins from the pile, heads for the door | Catch it before it escapes |
 
-Mischief by room: knocks junk off the pile, eats molten metal in the mint machine, stamps its own face on coins (graded Bad), sneaks into the casino to gamble your coins.
+Mischief by room: knocks junk off the pile, eats molten metal in the mint machine, stamps its own face on coins (making them worthless), sneaks into the casino to gamble your coins.
 
 - **Fling into the mint machine:** grab a bot and throw it in. It melts straight to metal at a lower yield than smashing.
 - **Taming:** beaten bots are repaired into helpers. Rusted bots are always available for basic helpers; rarer bots make better ones. Feed helpers better scrap to upgrade them.
@@ -198,7 +198,6 @@ The only place that takes fake coins. Every game is coin-operated and gives your
 | Roulette | Flick the ball, place bets | High | Mid |
 | High-stakes table | Hit or stand | Win or lose huge | Late |
 
-- Bad fakes get spat back out by the machines (re-melt them); Perfect ones may earn a lucky bonus.
 - Your arc: one sticky slot machine in a dive bar → the casino floor → the VIP room → you buy the casino.
 - Automation: coin couriers, a pneumatic coin tube from the press, a crew of grannies feeding the slots, then owning the house edge.
 - **Watch:** simulated gambling can affect age ratings, especially on phone stores.
@@ -208,13 +207,14 @@ The only place that takes fake coins. Every game is coin-operated and gives your
 | Cut | Why | Replaced by |
 |---|---|---|
 | Police heat and raids | Cops can't see inside the workshop, so it made no sense | Junkbot thieves and bosses |
-| Casino suspicion | A second risk meter for little value | Rejected bad fakes |
+| Casino suspicion | A second risk meter for little value | Nothing; dropped |
 | Dirty cash and laundering | Three currencies was too many | Coins only work at the casino |
 | Selling to fences | Merged into the casino | Hauling coins to the casino |
 | Third-person character | Walking dead time, hides the chaos, hard on phones | Hand cursor with a visible crook |
 | Separate views for fights | Two games glued together | One angled top-down view with zoom |
 | Bubbles' bowl following the cursor | Replaced by a better idea | Tank defended on the map |
-| Separate furnace and stamp press, with a pour step | Too many hand-offs for a hand cursor | One mint machine with a stamp timing hit |
+| Separate furnace and stamp press, with a pour step | Too many hand-offs for a hand cursor | One mint machine that melts and stamps |
+| Stamp timing (Bad, Passable or Perfect coins) | Not fun in the Prototype 2 playtest (Dec 5, 2026) | Automatic stamping, with mint machine upgrades (speed, batch size, coins per batch) |
 
 ## Open questions
 
