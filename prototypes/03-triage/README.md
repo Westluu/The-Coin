@@ -20,22 +20,27 @@ Decisions so far:
 godot --path prototypes/03-triage
 ```
 
-## Controls
+## How it plays
 
-**Junkyard** (left): click to smash, swipe fast to smash a path, hold and drag to sweep scrap through the doorway.
+Everything from Prototype 2 (smash, sweep, net, the mint machine), plus:
 
-**Mint room** (right): the hand becomes a net.
-- **Hold** to scoop scrap off the floor (up to 25). **Let go over the hopper** to drop it in. Let go anywhere else and it spills.
-- A full hopper (20) starts melting by itself. Tap the machine to melt a smaller batch early.
-- When the melt is done, the press stamps by itself and the coins fly onto the pile.
+- **Bubbles' tank** sits in the middle of the junkyard. Bubbles swims around and comments on everything.
+- **Waves:** about every 35 seconds a siren sounds (the screen pulses red) and you get 10 seconds to get ready. Then junkbots drop in. Each wave is a bit bigger.
+- **Rock-thrower** (orange): walks into range of the tank, raises its arm with a red **!**, and a red dotted arc shows where the rock will land. Smash the rock out of the air (aim the hand's shadow at the rock's shadow), or smash the bot first. Each hit cracks the bowl.
+- **Coin thief** (purple, flashing light): goes through the doorway to the coin pile, sucks up coins (the sack shows how many) and runs for the left fence. Smash it to spill the coins back. If it escapes, they're gone.
+- **Metal-eater** (green, big teeth): sits at the mint machine and eats the scrap in the hopper, then the molten batch.
+- **When the bowl breaks,** Bubbles flops on the floor. You have 5 seconds: grab him and drag him to the **WATER** bucket. The repair costs 10 coins and he's grumpy for 30 seconds. Miss it and he flops back by himself, but the repair costs 20 and he's grumpy for a minute. Nobody dies.
+- **Between waves** you can drag the tank somewhere else, and small cracks mend.
+- Explosive junk near the tank cracks it too.
 
-Toggles:
-- **D** chute: scrap goes straight from the doorway into the hopper, no net. For Q5, which do you prefer?
-- **V** robot vacuum, **H** hit-stop, **S** squash, **F** flash and cracks, **C** screen shake, **M** sound.
+## Keys
+
+- **W** call the next wave now. **T** let you move the tank any time (default: between waves only).
+- **D** chute instead of net, **V** robot vacuum, **H** hit-stop, **S** squash, **F** flash and cracks, **C** screen shake, **M** sound.
 
 ## Where to tune
 
-- `machine.gd` (top of the file): batch size, scrap per coin, melt time.
-- **Main** node (Inspector): coin worth, hopper drop distance, plus everything from Prototype 1.
-- **Hand** node: net size and capacity.
-- `layout.gd`: room sizes, where the machine and coin pile are.
+- **Triage** node, created by main (or the top of `triage.gd`): wave timing, siren length, bot count (difficulty), repair costs, grumpy times.
+- `bot.gd` (top): walk speed, wind-up time (the warning), throw cooldown, steal and eat speed.
+- `tank.gd` (top): tank health, rescue time, how fast cracks mend.
+- `layout.gd`: where the tank, bucket, machine and coin pile are.

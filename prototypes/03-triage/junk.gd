@@ -135,6 +135,7 @@ func _process(delta: float) -> void:
 
 func _fall(delta: float) -> void:
 	if height <= 0.0 and _vertical_speed <= 0.0:
+		_on_floor = true
 		return
 	_vertical_speed -= gravity * delta
 	height += _vertical_speed * delta

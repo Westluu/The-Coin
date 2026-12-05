@@ -10,6 +10,8 @@ var target := Vector2.ZERO
 var rest_height := 0.0
 var flight_time := 0.6
 var delay := 0.0
+## Taken from the pile (by a thief or a repair): it disappears when it lands.
+var vanish := false
 
 var _t := 0.0
 var _landed := false
@@ -34,6 +36,9 @@ func _process(delta: float) -> void:
 		_t = minf(_t + delta / flight_time, 1.0)
 		position = start.lerp(target, _t)
 		if _t >= 1.0:
+			if vanish:
+				queue_free()
+				return
 			_landed = true
 			landed.emit(self)
 		queue_redraw()
@@ -67,3 +72,15 @@ func _draw() -> void:
 		var p := Vector2(5, -h - 4)
 		draw_line(p - Vector2(7, 0), p + Vector2(7, 0), Color.WHITE, 2.0)
 		draw_line(p - Vector2(0, 7), p + Vector2(0, 7), Color.WHITE, 2.0)
+
+
+## Send this coin flying off the pile to a point, where it disappears.
+func fly_away(to: Vector2) -> void:
+	vanish = true
+	remove_from_group("coins")
+	start = position
+	target = to
+	_t = 0.0
+	_landed = false
+	flight_time = 0.35
+	rest_height = 40.0

@@ -14,6 +14,7 @@ const Scrap := preload("res://scrap.gd")
 const Layout := preload("res://layout.gd")
 const Machine := preload("res://machine.gd")
 const Coin := preload("res://coin.gd")
+const Triage := preload("res://triage.gd")
 
 @export_group("Junk arrivals")
 ## Seconds between new junk dropping in.
@@ -92,8 +93,10 @@ var machine: Node2D
 ## Q5 comparison: scrap goes straight from the doorway into the hopper, with
 ## no mint room floor and no net. Press D while playing to switch.
 var direct_to_hopper := false
+## Coins on the pile right now. Thieves and repairs take from it.
 var coins_made := 0
 var coin_value := 0.0
+var triage: Node
 var _coins_on_pile := 0
 
 var _spawn_timer := 0.0
@@ -111,6 +114,10 @@ func _ready() -> void:
 	machine.stamped.connect(_on_stamped)
 	machine.melt_started.connect(func(): _sfx.play("rumble"))
 	_junk_layer.add_child(machine)
+	triage = Triage.new()
+	triage.name = "Triage"
+	add_child(triage)
+	triage.setup(self, _junk_layer, machine, _sfx, _camera)
 	for i in 4:
 		_spawn_junk()
 
@@ -125,8 +132,10 @@ func _process(delta: float) -> void:
 	var scrap := get_tree().get_nodes_in_group("scrap")
 	for i in maxi(scrap.size() - max_scrap, 0):
 		scrap[i].queue_free()
-	_hand.net_mode = Layout.in_mint_room(_hand.global_position)
-	if _hand.net_mode:
+	_hand.net_mode = Layout.in_mint_room(_hand.global_position) and not triage.is_dragging()
+	if triage.is_dragging():
+		pass
+	elif _hand.net_mode:
 		_scoop(scrap)
 	else:
 		_sweep(scrap, delta)
@@ -153,6 +162,8 @@ func _scoop(scrap: Array) -> void:
 
 ## Letting go of the net: over the hopper the scrap goes in, anywhere else it spills.
 func _on_hand_released(point: Vector2) -> void:
+	if triage.on_release(point):
+		return
 	var count: int = _hand.net_count
 	if count == 0:
 		return
@@ -188,12 +199,17 @@ func _on_stamped(count: int) -> void:
 	fx.add_sparks(16, 700.0, Color(1.0, 0.95, 0.6))
 	fx.add_ring(200.0, 0.35, Color(1.0, 0.9, 0.5, 0.8))
 	_camera.add_trauma(0.35)
+	add_coins(count, die)
+
+
+## Coins fly from a point onto the pile.
+func add_coins(count: int, from: Vector2) -> void:
 	coins_made += count
-	coin_value += coin_worth * count
+	coin_value = coins_made * coin_worth
 	for i in count:
 		var coin := Coin.new()
 		coin.grade = 1
-		coin.start = die
+		coin.start = from
 		var spot := Vector2.from_angle(randf() * TAU) * randf() * Vector2(100, 50)
 		coin.target = Layout.COIN_PILE + spot
 		# The pile builds up in the middle as more coins land.
@@ -203,6 +219,19 @@ func _on_stamped(count: int) -> void:
 		coin.landed.connect(_on_coin_landed)
 		_coins_on_pile += 1
 		_junk_layer.add_child(coin)
+
+
+## Coins fly off the pile to a point (a thief, or the tank for a repair).
+## Returns how many were taken.
+func take_coins(count: int, to: Vector2) -> int:
+	var taken := mini(count, coins_made)
+	coins_made -= taken
+	coin_value = coins_made * coin_worth
+	_coins_on_pile = maxi(_coins_on_pile - taken, 0)
+	var pile := get_tree().get_nodes_in_group("coins")
+	for i in mini(taken, pile.size()):
+		pile[pile.size() - 1 - i].fly_away(to)
+	return taken
 
 
 func _on_coin_landed(coin: Node2D) -> void:
@@ -219,9 +248,8 @@ func _update_status() -> void:
 			machine_text = "melting %d%%" % int(machine._melt * 100)
 		Machine.State.STAMPING:
 			machine_text = "stamping"
-	_status.text = "Hopper: %d/%d   Machine: %s\nCoins: %d   Value: %.0f      Loading: %s" % [
-		machine.hopper, machine.batch_size, machine_text, coins_made, coin_value,
-		"chute [D]" if direct_to_hopper else "net [D]"]
+	_status.text = "%s\nHopper: %d/%d   Machine: %s   Coins: %d" % [
+		triage.status_text(), machine.hopper, machine.batch_size, machine_text, coins_made]
 
 
 ## Holding the button and moving drags scrap along with the hand, like a
@@ -302,6 +330,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			print("Screen shake ", "on" if _camera.shake_enabled else "off")
 		KEY_V:
 			_toggle_vacuum()
+		KEY_W, KEY_T:
+			triage.handle_key(event.keycode)
 		KEY_D:
 			direct_to_hopper = not direct_to_hopper
 			$Floor.show_chute = direct_to_hopper
@@ -313,6 +343,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _on_hand_smashed(point: Vector2, hit_radius: float) -> void:
+	if triage.on_press(point, hit_radius):
+		return
 	if Layout.in_mint_room(point):
 		if machine.is_tap(point):
 			machine.tap()
@@ -325,6 +357,9 @@ func _on_hand_smashed(point: Vector2, hit_radius: float) -> void:
 
 
 func _on_hand_swiped(from: Vector2, to: Vector2, hit_radius: float) -> void:
+	if triage.is_dragging():
+		return
+	triage.on_swipe(from, to, hit_radius)
 	if Layout.in_mint_room(to):
 		return
 	var hits: Array = []
@@ -401,7 +436,11 @@ func _spawn_junk() -> void:
 		"wander": junk.movement = Junk.Movement.WANDER
 		"hop": junk.movement = Junk.Movement.HOP
 	var area: Rect2 = Junk.yard.grow(-120)
-	junk.position = Vector2(randf_range(area.position.x, area.end.x - 150), randf_range(area.position.y, area.end.y))
+	# Keep clear of Bubbles' tank and the water bucket, so they stay visible.
+	for attempt in 12:
+		junk.position = Vector2(randf_range(area.position.x, area.end.x - 150), randf_range(area.position.y, area.end.y))
+		if junk.position.distance_to(triage.tank.position) > 220.0 and junk.position.distance_to(Layout.BUCKET) > 180.0:
+			break
 	junk.broken.connect(_on_junk_broken)
 	junk.landed.connect(_on_junk_landed)
 	_junk_layer.add_child(junk)
@@ -426,6 +465,7 @@ func _on_junk_landed(junk: Node2D) -> void:
 
 
 func _on_junk_broken(junk: Node2D) -> void:
+	triage.on_junk_broken(junk)
 	if junk.explosive:
 		_explode(junk.global_position)
 
@@ -438,6 +478,7 @@ func _explode(point: Vector2) -> void:
 	fx.add_ring(explosion_radius * 2.0, 0.35, Color(1.0, 0.7, 0.3, 0.9))
 	_camera.add_trauma(explosion_shake)
 	_sfx.play("explode")
+	triage.on_explosion(point, explosion_radius)
 	# Blow nearby scrap outward.
 	for scrap in get_tree().get_nodes_in_group("scrap"):
 		var offset: Vector2 = scrap.global_position - point

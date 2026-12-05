@@ -24,6 +24,14 @@ func _ready() -> void:
 	_add("sparkle", _make(0.45, _sparkle_sample()))
 	_add("plop", _make(0.25, _plop_sample()))
 	_add("rumble", _make(0.6, _rumble_sample()))
+	_add("siren", _make(1.6, _siren_sample()))
+	_add("crack", _make(0.25, _crack_sample()))
+	_add("shatter", _make(0.9, _shatter_sample()))
+	_add("splash", _make(0.6, _splash_sample()))
+	_add("boing", _make(0.4, _boing_sample()))
+	_add("chomp", _make(0.15, _chomp_sample()))
+	_add("zip", _make(0.15, _zip_sample()))
+	_add("whoosh", _make(0.4, _whoosh_sample()))
 
 
 func play(sound: String, pitch := 1.0) -> void:
@@ -140,3 +148,49 @@ func _rumble_sample() -> Callable:
 	return func(t: float) -> float:
 		var env := minf(t * 8.0, 1.0) * exp(-t * 3.0)
 		return _noise(st, 0.05) * env * 1.4 + sin(TAU * 55.0 * t) * env * 0.4
+
+
+func _siren_sample() -> Callable:
+	return func(t: float) -> float:
+		# Two-tone wail: the pitch slides up and down.
+		var f := 650.0 + 250.0 * sin(TAU * 1.25 * t)
+		return sin(TAU * f * t) * 0.25 * minf(t * 10.0, 1.0) * minf((1.6 - t) * 10.0, 1.0)
+
+
+func _crack_sample() -> Callable:
+	return func(t: float) -> float:
+		return randf_range(-1, 1) * exp(-t * 40.0) * 0.7 + sin(TAU * 3200.0 * t) * exp(-t * 25.0) * 0.2
+
+
+func _shatter_sample() -> Callable:
+	return func(t: float) -> float:
+		var tinkle := sin(TAU * (2500.0 + 1500.0 * sin(t * 90.0)) * t) * exp(-t * 4.0) * 0.15
+		return randf_range(-1, 1) * exp(-t * 10.0) * 0.8 + tinkle
+
+
+func _splash_sample() -> Callable:
+	var st := [0.0]
+	return func(t: float) -> float:
+		return _noise(st, 0.25 + 0.5 * t) * exp(-t * 6.0) * minf(t * 30.0, 1.0) * 0.9
+
+
+func _boing_sample() -> Callable:
+	return func(t: float) -> float:
+		return sin(TAU * (180.0 + 120.0 * sin(t * 40.0)) * t) * exp(-t * 7.0) * 0.5
+
+
+func _chomp_sample() -> Callable:
+	var st := [0.0]
+	return func(t: float) -> float:
+		return _noise(st, 0.2) * exp(-t * 30.0) * 0.8 + sin(TAU * 120.0 * t) * exp(-t * 35.0) * 0.5
+
+
+func _zip_sample() -> Callable:
+	return func(t: float) -> float:
+		return sin(TAU * (600.0 + 6000.0 * t) * t) * exp(-t * 12.0) * 0.3
+
+
+func _whoosh_sample() -> Callable:
+	var st := [0.0]
+	return func(t: float) -> float:
+		return _noise(st, 0.15) * sin(PI * t / 0.4) * 0.6
