@@ -29,12 +29,14 @@ func is_hit_by(point: Vector2, hit_radius: float) -> bool:
 	return global_position.distance_to(point) <= radius + hit_radius
 
 
-func hit() -> void:
+## Returns true if this hit broke it.
+func hit() -> bool:
 	health -= 1
 	if health <= 0:
 		_burst()
-		return
+		return true
 	_shake_left = shake_time
+	return false
 
 
 func _process(delta: float) -> void:
