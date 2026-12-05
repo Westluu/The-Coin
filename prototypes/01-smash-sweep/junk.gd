@@ -59,12 +59,25 @@ func _make_crack() -> Array[PackedVector2Array]:
 	return [main, branch]
 
 
+## A swipe can't hit the same junk again until this many seconds pass.
+@export var swipe_cooldown := 0.18
+var _last_hit_ticks := -100000
+
+
 func is_hit_by(point: Vector2, hit_radius: float) -> bool:
 	return global_position.distance_to(point) <= radius + hit_radius
 
 
+func is_swiped_by(from: Vector2, to: Vector2, hit_radius: float) -> bool:
+	if Time.get_ticks_msec() - _last_hit_ticks < swipe_cooldown * 1000.0:
+		return false
+	var closest := Geometry2D.get_closest_point_to_segment(global_position, from, to)
+	return global_position.distance_to(closest) <= radius + hit_radius
+
+
 ## Returns true if this hit broke it.
 func hit() -> bool:
+	_last_hit_ticks = Time.get_ticks_msec()
 	health -= 1
 	if health <= 0:
 		_burst()

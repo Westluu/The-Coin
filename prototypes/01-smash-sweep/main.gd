@@ -6,6 +6,8 @@ extends Node2D
 ## C screen shake, M sound.
 
 const Junk := preload("res://junk.gd")
+## The junk scene. Open junk.tscn in the editor to tune how junk feels.
+@export var junk_scene: PackedScene = preload("res://junk.tscn")
 const Fx := preload("res://fx.gd")
 
 @export var respawn_delay := 1.0
@@ -39,6 +41,7 @@ var _freeze_id := 0
 
 func _ready() -> void:
 	_hand.smashed.connect(_on_hand_smashed)
+	_hand.swiped.connect(_on_hand_swiped)
 	_spawn_junk()
 
 
@@ -64,20 +67,33 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _on_hand_smashed(point: Vector2, hit_radius: float) -> void:
-	var hit_anything := false
-	var broke_anything := false
+	var hits: Array = []
 	for junk in get_tree().get_nodes_in_group("junk"):
 		if junk.is_hit_by(point, hit_radius):
-			hit_anything = true
-			var top: Vector2 = junk.global_position + Vector2(0, -junk.radius * 1.2)
-			if junk.hit():
-				broke_anything = true
-				_break_effects(junk.global_position, junk.radius)
-			else:
-				_hit_effects(top)
+			hits.append(junk)
+	_hit_all(hits)
+
+
+func _on_hand_swiped(from: Vector2, to: Vector2, hit_radius: float) -> void:
+	var hits: Array = []
+	for junk in get_tree().get_nodes_in_group("junk"):
+		if junk.is_swiped_by(from, to, hit_radius):
+			hits.append(junk)
+	_hit_all(hits)
+
+
+func _hit_all(hits: Array) -> void:
+	var broke_anything := false
+	for junk in hits:
+		var top: Vector2 = junk.global_position + Vector2(0, -junk.radius * 1.2)
+		if junk.hit():
+			broke_anything = true
+			_break_effects(junk.global_position, junk.radius)
+		else:
+			_hit_effects(top)
 	if broke_anything:
 		_hit_stop(break_stop_time)
-	elif hit_anything:
+	elif not hits.is_empty():
 		_hit_stop(hit_stop_time)
 
 
@@ -124,7 +140,7 @@ func _hit_stop(duration: float) -> void:
 
 
 func _spawn_junk() -> void:
-	var junk := Junk.new()
+	var junk := junk_scene.instantiate()
 	junk.position = Vector2(randf_range(-300, 300), randf_range(-150, 150))
 	junk.broken.connect(_on_junk_broken)
 	_junk_layer.add_child(junk)
