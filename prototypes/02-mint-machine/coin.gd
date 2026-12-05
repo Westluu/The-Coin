@@ -1,7 +1,7 @@
 extends Node2D
 ## One coin. Flies from the mint machine's die in an arc and lands on the
-## coin pile. Its look shows its grade: dull and dented (Bad), plain tin
-## (Passable), or bright and twinkling (Perfect).
+## coin pile. Grade is kept (always 1, plain tin) in case grades come back
+## from somewhere other than stamp timing.
 
 var grade := 1
 var start := Vector2.ZERO

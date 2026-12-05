@@ -51,10 +51,8 @@ const KINDS := {
 @export var hopper_radius := 100.0
 
 @export_group("Coins")
-## What a coin is worth by stamp grade (coin value = metal x grade; tin = 1).
-@export var bad_value := 0.25
-@export var passable_value := 1.0
-@export var perfect_value := 3.0
+## What one tin coin is worth.
+@export var coin_worth := 1.0
 ## Oldest coins are removed past this many, to keep things fast.
 @export var max_coins := 500
 
@@ -94,7 +92,7 @@ var machine: Node2D
 ## Q5 comparison: scrap goes straight from the doorway into the hopper, with
 ## no mint room floor and no net. Press D while playing to switch.
 var direct_to_hopper := false
-var coins_by_grade := [0, 0, 0]
+var coins_made := 0
 var coin_value := 0.0
 var _coins_on_pile := 0
 
@@ -111,7 +109,6 @@ func _ready() -> void:
 	machine = Machine.new()
 	machine.position = Layout.MACHINE
 	machine.stamped.connect(_on_stamped)
-	machine.ready_to_stamp.connect(_on_ready_to_stamp)
 	machine.melt_started.connect(func(): _sfx.play("rumble"))
 	_junk_layer.add_child(machine)
 	for i in 4:
@@ -182,40 +179,20 @@ func _spill(point: Vector2, count: int) -> void:
 		_junk_layer.add_child(piece)
 
 
-func _on_ready_to_stamp() -> void:
-	_sfx.play("ding")
-	_spawn_fx(machine.global_position + Vector2(0, -400)).add_text("DING!", Color(0.6, 1.0, 0.7), 36, 0.7)
-
-
-func _on_stamped(grade: int, count: int) -> void:
+func _on_stamped(count: int) -> void:
 	var die: Vector2 = machine.die_point()
 	var fx := _spawn_fx(die + Vector2(0, -40))
-	match grade:
-		Machine.Grade.PERFECT:
-			_sfx.play("clang", 1.1)
-			_sfx.play("sparkle")
-			fx.add_text("PERFECT!", Color(1.0, 0.85, 0.3), 56, 1.1)
-			fx.add_sparks(30, 900.0, Color(1.0, 0.95, 0.6))
-			fx.add_ring(260.0, 0.4, Color(1.0, 0.9, 0.4, 0.9))
-			_camera.add_trauma(0.6)
-			_hit_stop(0.15)
-		Machine.Grade.PASSABLE:
-			_sfx.play("clang", 0.9)
-			fx.add_text("Passable", Color(0.85, 0.88, 0.95), 36, 0.8)
-			fx.add_sparks(10, 600.0)
-			_camera.add_trauma(0.35)
-			_hit_stop(0.06)
-		_:
-			_sfx.play("clunk")
-			fx.add_text("Bad...", Color(0.6, 0.6, 0.55), 34, 0.8)
-			fx.add_dust(6, 40.0)
-			_camera.add_trauma(0.2)
-	var value: float = [bad_value, passable_value, perfect_value][grade]
-	coins_by_grade[grade] += count
-	coin_value += value * count
+	_sfx.play("clang")
+	_sfx.play("ding")
+	fx.add_text("+%d coins" % count, Color(1.0, 0.9, 0.5), 40, 0.9)
+	fx.add_sparks(16, 700.0, Color(1.0, 0.95, 0.6))
+	fx.add_ring(200.0, 0.35, Color(1.0, 0.9, 0.5, 0.8))
+	_camera.add_trauma(0.35)
+	coins_made += count
+	coin_value += coin_worth * count
 	for i in count:
 		var coin := Coin.new()
-		coin.grade = grade
+		coin.grade = 1
 		coin.start = die
 		var spot := Vector2.from_angle(randf() * TAU) * randf() * Vector2(100, 50)
 		coin.target = Layout.COIN_PILE + spot
@@ -230,7 +207,7 @@ func _on_stamped(grade: int, count: int) -> void:
 
 func _on_coin_landed(coin: Node2D) -> void:
 	if randf() < 0.5:
-		_sfx.play("collect", 1.3 if coin.grade == 2 else 1.0)
+		_sfx.play("collect", randf_range(0.95, 1.2))
 
 
 func _update_status() -> void:
@@ -240,15 +217,11 @@ func _update_status() -> void:
 			machine_text = "waiting for scrap" if machine.hopper == 0 else "tap it to melt a partial batch, or fill the hopper"
 		Machine.State.MELTING:
 			machine_text = "melting %d%%" % int(machine._melt * 100)
-		Machine.State.READY:
-			machine_text = "READY: tap the machine when the press is at the bottom"
 		Machine.State.STAMPING:
 			machine_text = "stamping"
-	_status.text = "Hopper: %d/%d   Machine: %s\nCoins: %d  (Perfect %d · Passable %d · Bad %d)   Value: %.1f      Loading: %s   Auto-stamper: %s" % [
-		machine.hopper, machine.batch_size, machine_text,
-		coins_by_grade[0] + coins_by_grade[1] + coins_by_grade[2],
-		coins_by_grade[2], coins_by_grade[1], coins_by_grade[0], coin_value,
-		"chute [D]" if direct_to_hopper else "net [D]", "on [A]" if Machine.auto_stamp else "off [A]"]
+	_status.text = "Hopper: %d/%d   Machine: %s\nCoins: %d   Value: %.0f      Loading: %s" % [
+		machine.hopper, machine.batch_size, machine_text, coins_made, coin_value,
+		"chute [D]" if direct_to_hopper else "net [D]"]
 
 
 ## Holding the button and moving drags scrap along with the hand, like a
@@ -329,17 +302,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			print("Screen shake ", "on" if _camera.shake_enabled else "off")
 		KEY_V:
 			_toggle_vacuum()
-		KEY_A:
-			Machine.auto_stamp = not Machine.auto_stamp
-			print("Auto-stamper ", "on" if Machine.auto_stamp else "off")
 		KEY_D:
 			direct_to_hopper = not direct_to_hopper
 			$Floor.show_chute = direct_to_hopper
 			$Floor.queue_redraw()
 			print("Loading: ", "straight to hopper" if direct_to_hopper else "net")
-		KEY_G:
-			Machine.show_hint = not Machine.show_hint
-			print("Stamp hint ", "on" if Machine.show_hint else "off")
 		KEY_M:
 			_sfx.enabled = not _sfx.enabled
 			print("Sound ", "on" if _sfx.enabled else "off")
