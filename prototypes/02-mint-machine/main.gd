@@ -10,6 +10,8 @@ const Junk := preload("res://junk.gd")
 @export var junk_scene: PackedScene = preload("res://junk.tscn")
 const Fx := preload("res://fx.gd")
 const Vacuum := preload("res://vacuum.gd")
+const Scrap := preload("res://scrap.gd")
+const Layout := preload("res://layout.gd")
 
 @export_group("Junk arrivals")
 ## Seconds between new junk dropping in.
@@ -72,9 +74,7 @@ const KINDS := {
 @onready var _junk_layer: Node2D = $Junk
 @onready var _camera: Camera2D = $Camera
 @onready var _sfx: Node = $Sfx
-@onready var _counter: Label = $UI/Counter
-
-var scrap_swept := 0
+@onready var _status: Label = $UI/Status
 
 var _spawn_timer := 0.0
 var _freeze_until := 0
@@ -83,7 +83,6 @@ var _freeze_id := 0
 
 func _ready() -> void:
 	add_to_group("main")
-	_counter.pivot_offset = Vector2(0, 24)
 	_hand.smashed.connect(_on_hand_smashed)
 	_hand.swiped.connect(_on_hand_swiped)
 	for i in 4:
@@ -126,17 +125,31 @@ func _toggle_vacuum() -> void:
 		return
 	var vacuum := Vacuum.new()
 	vacuum.name = "Vacuum"
-	vacuum.position = Vector2(700, 0)
+	vacuum.position = Vector2(Layout.JUNKYARD.end.x - 60, 0)
 	_junk_layer.add_child(vacuum)
 	print("Vacuum on")
 
 
-func on_scrap_collected(_scrap: Node2D) -> void:
-	scrap_swept += 1
-	_counter.text = "Scrap swept: %d" % scrap_swept
-	_counter.scale = Vector2(1.25, 1.25)
-	create_tween().tween_property(_counter, "scale", Vector2.ONE, 0.15)
-	_sfx.play("collect", 1.0 + minf(scrap_swept % 20, 10) * 0.03)
+## Scrap slid through the doorway: it carries on into the mint room.
+func on_scrap_through_door(scrap: Node2D) -> void:
+	scrap.in_mint = true
+	scrap.velocity.x = maxf(scrap.velocity.x, 250.0)
+	_sfx.play("collect", 1.0 + randf() * 0.2)
+
+
+## The vacuum empties its bag at the doorway: the scrap tumbles into the mint room.
+func on_vacuum_emptied(count: int) -> void:
+	for i in count:
+		var piece := Scrap.new()
+		piece.in_mint = true
+		piece.position = Vector2(Layout.MINT.position.x + 10, randf_range(-60, 60))
+		piece.velocity = Vector2(randf_range(150, 400), randf_range(-150, 150))
+		piece.vertical_speed = randf_range(100, 300)
+		piece.spin = randf_range(-8, 8)
+		piece.color = Color(0.58, 0.62, 0.68).lightened(randf_range(-0.2, 0.2))
+		piece.piece_size = randf_range(6, 12)
+		_junk_layer.add_child(piece)
+	_sfx.play("collect")
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

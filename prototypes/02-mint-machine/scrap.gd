@@ -7,11 +7,12 @@ extends Node2D
 @export var bounce := 0.35        ## How much upward speed is kept on each bounce.
 @export var floor_friction := 3.5 ## How quickly it stops sliding once on the floor.
 
-## The inside of the yard fence, and the doorway into the mint room in the
-## right-hand fence. Scrap bounces off the fence and is collected once it
-## slides through the doorway.
-static var yard := Rect2(-776, -402, 1552, 828)
-static var door_half_height := 110.0
+const Layout := preload("res://layout.gd")
+
+## Which room it's in: false = junkyard, true = mint room. Scrap that slides
+## through the doorway is handed to main, which moves it into the mint room
+## (or straight into the hopper, depending on the loading mode).
+var in_mint := false
 
 var velocity := Vector2.ZERO  # Across the floor.
 var height := 0.0             # Above the floor.
@@ -48,18 +49,21 @@ func _process(delta: float) -> void:
 		spin = lerp(spin, 0.0, 1.0 - exp(-floor_friction * delta))
 	position += velocity * delta
 	rotation += spin * delta
-	if position.x > yard.end.x and absf(position.y) < door_half_height:
-		_collected = true
-		get_tree().call_group("main", "on_scrap_collected", self)
-		queue_free()
-		return
-	if position.x < yard.position.x or position.x > yard.end.x:
-		velocity.x = -velocity.x * 0.5
-	if position.y < yard.position.y or position.y > yard.end.y:
+	var room := Layout.MINT if in_mint else Layout.JUNKYARD
+	var in_door := absf(position.y) < Layout.DOOR_HALF
+	if not in_mint and in_door and position.x > room.end.x + Layout.FENCE * 0.5:
+		get_tree().call_group("main", "on_scrap_through_door", self)
+		if _collected:
+			return
+		room = Layout.MINT
+	if position.x < room.position.x or position.x > room.end.x:
+		if not (not in_mint and in_door):
+			velocity.x = -velocity.x * 0.5
+	if position.y < room.position.y or position.y > room.end.y:
 		velocity.y = -velocity.y * 0.5
-	var limit := yard
-	if absf(position.y) < door_half_height:
-		limit.end.x += 100.0  # Let it through the doorway.
+	var limit := room
+	if not in_mint and in_door:
+		limit.end.x += Layout.FENCE  # Let it through the doorway.
 	position = position.clamp(limit.position, limit.end)
 	if velocity.length() > 1.0 or height > 0.0:
 		queue_redraw()

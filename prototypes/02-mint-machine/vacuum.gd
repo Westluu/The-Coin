@@ -5,7 +5,7 @@ extends Node2D
 ## Deliberately slower than a good sweep by hand: automation gives the
 ## average, your hands give the best.
 
-const Scrap := preload("res://scrap.gd")
+const Layout := preload("res://layout.gd")
 
 @export var speed := 220.0            ## Driving speed, pixels per second.
 @export var suck_radius := 80.0       ## Scrap within this distance gets pulled in.
@@ -20,7 +20,7 @@ var _heading := Vector2.RIGHT
 
 
 func _process(delta: float) -> void:
-	var door := Vector2(Scrap.yard.end.x - radius, 0)
+	var door := Vector2(Layout.JUNKYARD.end.x - radius, 0)
 	var target := door
 	if _state == State.SEEK:
 		var nearest := _nearest_scrap()
@@ -49,7 +49,7 @@ func _nearest_scrap() -> Node2D:
 	var best: Node2D = null
 	var best_distance := INF
 	for piece in get_tree().get_nodes_in_group("scrap"):
-		if piece.height > 6.0:
+		if piece.height > 6.0 or piece.in_mint:
 			continue
 		var d := global_position.distance_squared_to(piece.global_position)
 		if d < best_distance:
@@ -60,7 +60,7 @@ func _nearest_scrap() -> Node2D:
 
 func _suck(delta: float) -> void:
 	for piece in get_tree().get_nodes_in_group("scrap"):
-		if bag >= capacity or piece.height > 6.0:
+		if bag >= capacity or piece.height > 6.0 or piece.in_mint:
 			continue
 		var offset: Vector2 = global_position - piece.global_position
 		var d := offset.length()
@@ -74,8 +74,7 @@ func _suck(delta: float) -> void:
 
 
 func _empty() -> void:
-	for i in bag:
-		get_tree().call_group("main", "on_scrap_collected", null)
+	get_tree().call_group("main", "on_vacuum_emptied", bag)
 	bag = 0
 	_state = State.SEEK
 

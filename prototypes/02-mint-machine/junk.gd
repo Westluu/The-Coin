@@ -17,7 +17,7 @@ static var flash_cracks_enabled := true
 ## Where the hand's shadow is. Set by main every frame, so hoppers can dodge it.
 static var hand_position := Vector2.INF
 ## The inside of the yard fence. Junk stays inside it.
-static var yard := Rect2(-776, -402, 1552, 828)
+static var yard: Rect2 = preload("res://layout.gd").JUNKYARD
 
 @export_group("Size and health")
 @export var max_health := 3
