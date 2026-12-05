@@ -22,7 +22,7 @@ Fifteen questions, ordered by risk. The three riskiest are Q3 (stamp), Q9 (casin
 | # | Question | User story | Why we ask | Passes when | Test |
 |---|---|---|---|---|---|
 | Q1 | Is smashing satisfying on its own? | As a player, I want smashing junk to feel crunchy and powerful, so I enjoy the first minutes before any upgrades. | First thing anyone touches; at least seven smashing games already exist. | Testers keep smashing after there's nothing to gain. | Prototype 1 |
-| Q2 | Is sweeping fun or a chore? | As a player, I want clearing scrap to feel quick and satisfying, so cleanup never feels like housework. | New, unproven action that follows every smash. | One swipe clears most of a pile; no sighing. | Prototype 1 |
+| Q2 | Does sweeping make players want the robot vacuum? | As a player, I want sweeping to be fine at first and then grow into a chore, so the robot vacuum feels like a relief when it arrives. | Sweeping exists to set up the first automation (pillar 2); too much chore too early and players quit before the vacuum. | Testers sweep without complaint at first, start wishing for help as piles grow, and feel relief when the vacuum takes over. | Prototype 1, with a test vacuum switched on around minute 5 |
 | Q3 | Is stamp timing worth keeping as the signature skill? | As a player, I want stamping to take skill, so a Perfect coin feels earned. | It's what sets the game apart, and it's repeated hundreds of times. | Testers keep stamping by hand even with an auto-stamper. | Prototype 2 |
 | Q4 | Does the melt timer feel like juggling or waiting? | As a player, I want processing time to free me for other jobs, so I never stand around. | Timers only work if there's always something else to do. | Testers do other jobs while it melts, unprompted. | Prototype 2 |
 | Q5 | Is the mint room plus net step worth it? | As a player, I want loading the machine to be quick and fun, so moving stuff never feels like busywork. | Open question; an extra hand-off a cursor doesn't make fun. | Testers prefer it over sweeping straight into the hopper. | Prototype 2 (side by side) |
@@ -43,7 +43,7 @@ Five throwaway prototypes, each a few days of greybox (boxes and placeholder sha
 
 | Prototype | Question it answers | Done when |
 |---|---|---|
-| 1. The toy: smash and sweep | Is smashing and sweeping fun for 2 minutes with no upgrades and no goal? | A tester keeps playing after there's nothing to gain |
+| 1. The toy: smash and sweep | Is smashing fun for 2 minutes with no upgrades and no goal, and does sweeping make you want the vacuum? | A tester keeps smashing after there's nothing to gain, and is glad when the test vacuum takes over sweeping |
 | 2. The mint machine | Do netting, the melt timer and the stamp hit feel like juggling, or just waiting? | Testers use the melt time to do something else without being told |
 | 3. Triage | Is protecting Bubbles' tank, the coin pile and the machine from a few junkbots fun or just stressful? | Testers make choices about what to save, and smile while doing it |
 | 4. One casino game | Is the coin pusher fun with your own fake coins? | Testers want to drop "just one more" |

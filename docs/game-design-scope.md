@@ -76,7 +76,7 @@ Two rooms and one machine: smash junk in the junkyard, sweep the scrap into the 
 
 - Processing time stays short: 5 to 10 seconds per batch early on, faster with upgrades, and there is always something else to do meanwhile. Never idle waiting.
 - The machine visibly works: glowing, shaking, a progress gauge and a ding when done.
-- Sweeping is quick: one big swipe clears most of a pile, and the robot vacuum is the first automation, about 5 minutes in.
+- Sweeping is fine at first and grows into a chore on purpose: big swipes clear small early piles, but as junk arrives faster the piles outgrow your hand. The point is to make you want the robot vacuum, the first automation, which arrives about 5 minutes in, right when sweeping starts to drag.
 - Backlogs pile up where you can see them, and your hands can always step in.
 - Automation gives the average, your hands give the best: only manual stamps hit Perfect, so hands-on play stays worth it late in the game.
 - Metal still matters: what goes into the machine decides the coin.
