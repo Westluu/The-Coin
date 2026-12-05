@@ -21,6 +21,8 @@ godot --path prototypes/01-smash-sweep
 - **Hold and swipe fast:** smash everything the hand passes over.
 - **Hold and drag:** sweep scrap. Push it through the doorway on the right into the mint room.
 
+**V** switches on a test robot vacuum, for Q2: does sweeping by hand make you want it? Play a few minutes sweeping by hand first, then press V. It drives to the nearest scrap, sucks it up, and empties its bag at the doorway. It is slower than a good sweep by hand on purpose.
+
 Toggles, to compare with and without each piece of juice: **H** hit-stop, **S** squash and stretch, **F** flash and cracks, **C** screen shake, **M** sound.
 
 ## Where to tune

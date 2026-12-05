@@ -3,12 +3,13 @@ extends Node2D
 ## junk dropping into the yard like the free rusted heap.
 ##
 ## Toggles while playing: H hit-stop, S squash, F flash and cracks,
-## C screen shake, M sound.
+## C screen shake, M sound. V switches the test robot vacuum on and off.
 
 const Junk := preload("res://junk.gd")
 ## The junk scene. Open junk.tscn in the editor to tune how junk feels.
 @export var junk_scene: PackedScene = preload("res://junk.tscn")
 const Fx := preload("res://fx.gd")
+const Vacuum := preload("res://vacuum.gd")
 
 @export_group("Junk arrivals")
 ## Seconds between new junk dropping in.
@@ -117,6 +118,19 @@ func _sweep(scrap: Array, delta: float) -> void:
 			piece.queue_redraw()
 
 
+func _toggle_vacuum() -> void:
+	var existing := _junk_layer.get_node_or_null("Vacuum")
+	if existing:
+		existing.queue_free()
+		print("Vacuum off")
+		return
+	var vacuum := Vacuum.new()
+	vacuum.name = "Vacuum"
+	vacuum.position = Vector2(700, 0)
+	_junk_layer.add_child(vacuum)
+	print("Vacuum on")
+
+
 func on_scrap_collected(_scrap: Node2D) -> void:
 	scrap_swept += 1
 	_counter.text = "Scrap swept: %d" % scrap_swept
@@ -141,6 +155,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_C:
 			_camera.shake_enabled = not _camera.shake_enabled
 			print("Screen shake ", "on" if _camera.shake_enabled else "off")
+		KEY_V:
+			_toggle_vacuum()
 		KEY_M:
 			_sfx.enabled = not _sfx.enabled
 			print("Sound ", "on" if _sfx.enabled else "off")
