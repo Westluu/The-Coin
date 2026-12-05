@@ -19,10 +19,24 @@ Decisions so far:
 godot --path prototypes/02-mint-machine
 ```
 
-## Controls (so far, from Prototype 1)
+## Controls
 
-- **Click:** smash the junk under the hand's shadow.
-- **Hold and swipe fast:** smash everything the hand passes over.
-- **Hold and drag:** sweep scrap through the doorway on the right.
+**Junkyard** (left): click to smash, swipe fast to smash a path, hold and drag to sweep scrap through the doorway.
 
-Toggles: **H** hit-stop, **S** squash and stretch, **F** flash and cracks, **C** screen shake, **M** sound, **V** test robot vacuum.
+**Mint room** (right): the hand becomes a net.
+- **Hold** to scoop scrap off the floor (up to 25). **Let go over the hopper** to drop it in. Let go anywhere else and it spills.
+- A full hopper (20) starts melting by itself. Tap the machine to melt a smaller batch early.
+- When it dings, the press swings up and down. **Tap the machine** when the press is at the bottom. Perfect coins are worth 3, Passable 1, Bad 0.25.
+
+Toggles:
+- **A** auto-stamper (always Passable): for Q3, do you still stamp by hand?
+- **D** chute: scrap goes straight from the doorway into the hopper, no net. For Q5, which do you prefer?
+- **G** stamp hint: the die glows green near the bottom of the swing, white in the Perfect zone.
+- **V** robot vacuum, **H** hit-stop, **S** squash, **F** flash and cracks, **C** screen shake, **M** sound.
+
+## Where to tune
+
+- `machine.gd` (top of the file): batch size, melt time, swing speed, Perfect and Passable windows.
+- **Main** node (Inspector): coin values per grade, hopper drop distance, plus everything from Prototype 1.
+- **Hand** node: net size and capacity.
+- `layout.gd`: room sizes, where the machine and coin pile are.

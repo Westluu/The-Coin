@@ -91,6 +91,9 @@ const KINDS := {
 @onready var _status: Label = $UI/Status
 
 var machine: Node2D
+## Q5 comparison: scrap goes straight from the doorway into the hopper, with
+## no mint room floor and no net. Press D while playing to switch.
+var direct_to_hopper := false
 var coins_by_grade := [0, 0, 0]
 var coin_value := 0.0
 var _coins_on_pile := 0
@@ -241,10 +244,11 @@ func _update_status() -> void:
 			machine_text = "READY: tap the machine when the press is at the bottom"
 		Machine.State.STAMPING:
 			machine_text = "stamping"
-	_status.text = "Hopper: %d/%d   Machine: %s\nCoins: %d  (Perfect %d · Passable %d · Bad %d)   Value: %.1f" % [
+	_status.text = "Hopper: %d/%d   Machine: %s\nCoins: %d  (Perfect %d · Passable %d · Bad %d)   Value: %.1f      Loading: %s   Auto-stamper: %s" % [
 		machine.hopper, machine.batch_size, machine_text,
 		coins_by_grade[0] + coins_by_grade[1] + coins_by_grade[2],
-		coins_by_grade[2], coins_by_grade[1], coins_by_grade[0], coin_value]
+		coins_by_grade[2], coins_by_grade[1], coins_by_grade[0], coin_value,
+		"chute [D]" if direct_to_hopper else "net [D]", "on [A]" if Machine.auto_stamp else "off [A]"]
 
 
 ## Holding the button and moving drags scrap along with the hand, like a
@@ -277,6 +281,12 @@ func _toggle_vacuum() -> void:
 
 ## Scrap slid through the doorway: it carries on into the mint room.
 func on_scrap_through_door(scrap: Node2D) -> void:
+	if direct_to_hopper:
+		scrap._collected = true
+		scrap.queue_free()
+		machine.add_scrap(1)
+		_sfx.play("plop", 1.2 + randf() * 0.2)
+		return
 	scrap.in_mint = true
 	scrap.velocity.x = maxf(scrap.velocity.x, 250.0)
 	_sfx.play("collect", 1.0 + randf() * 0.2)
@@ -284,6 +294,10 @@ func on_scrap_through_door(scrap: Node2D) -> void:
 
 ## The vacuum empties its bag at the doorway: the scrap tumbles into the mint room.
 func on_vacuum_emptied(count: int) -> void:
+	if direct_to_hopper:
+		machine.add_scrap(count)
+		_sfx.play("plop")
+		return
 	for i in count:
 		var piece := Scrap.new()
 		piece.in_mint = true
@@ -318,6 +332,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_A:
 			Machine.auto_stamp = not Machine.auto_stamp
 			print("Auto-stamper ", "on" if Machine.auto_stamp else "off")
+		KEY_D:
+			direct_to_hopper = not direct_to_hopper
+			$Floor.show_chute = direct_to_hopper
+			$Floor.queue_redraw()
+			print("Loading: ", "straight to hopper" if direct_to_hopper else "net")
 		KEY_G:
 			Machine.show_hint = not Machine.show_hint
 			print("Stamp hint ", "on" if Machine.show_hint else "off")

@@ -11,6 +11,10 @@ const Layout := preload("res://layout.gd")
 @export var mint_grid := Color(0.29, 0.31, 0.35)
 @export var fence_color := Color(0.25, 0.23, 0.21)
 
+## Q5 comparison: when true, a chute runs from the doorway straight into the
+## hopper. Main sets it when D is pressed.
+var show_chute := false
+
 
 func _draw() -> void:
 	_draw_room(Layout.JUNKYARD, yard_color, yard_grid)
@@ -38,6 +42,16 @@ func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	draw_string(font, Vector2(Layout.MINT.position.x + 20, Layout.MINT.position.y + 40), "MINT ROOM", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(0.95, 0.8, 0.35, 0.7))
 	draw_string(font, Vector2(Layout.JUNKYARD.position.x + 20, Layout.JUNKYARD.position.y + 40), "JUNKYARD", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(0.95, 0.8, 0.35, 0.5))
+
+	if show_chute:
+		var from := Vector2(Layout.MINT.position.x - 10, 0)
+		var to: Vector2 = Layout.MACHINE + Vector2(-70, -200)
+		draw_line(from, to, Color(0.2, 0.2, 0.22), 70.0)
+		draw_line(from, to, Color(0.45, 0.45, 0.5), 54.0)
+		var step := (to - from).normalized()
+		for i in int(from.distance_to(to) / 40.0):
+			var p := from + step * (20.0 + i * 40.0)
+			draw_line(p - step.orthogonal() * 24.0, p + step.orthogonal() * 24.0, Color(0.3, 0.3, 0.34), 4.0)
 
 	# Where coins pile up.
 	draw_set_transform(Layout.COIN_PILE, 0.0, Vector2(1.0, 0.5))

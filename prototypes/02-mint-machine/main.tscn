@@ -52,4 +52,4 @@ theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(1, 1, 1, 0.75)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 5
-text = "Junkyard: click smash · fast swipe smash a path · drag sweep.   Mint room: hold to scoop with the net, let go over the hopper · tap the machine to stamp\nToggles: A auto-stamper   G stamp hint   V vacuum   H hit-stop   S squash   F flash/cracks   C shake   M sound"
+text = "Junkyard: click smash · fast swipe smash a path · drag sweep.   Mint room: hold to scoop with the net, let go over the hopper · tap the machine to stamp\nToggles: A auto-stamper   D chute instead of net   G stamp hint   V vacuum   H hit-stop   S squash   F flash/cracks   C shake   M sound"
