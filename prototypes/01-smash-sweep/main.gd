@@ -27,9 +27,15 @@ func _ready() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.pressed and event.keycode == KEY_H:
-		hit_stop_enabled = not hit_stop_enabled
-		print("Hit-stop ", "on" if hit_stop_enabled else "off")
+	if not event.pressed:
+		return
+	match event.keycode:
+		KEY_H:
+			hit_stop_enabled = not hit_stop_enabled
+			print("Hit-stop ", "on" if hit_stop_enabled else "off")
+		KEY_S:
+			Junk.squash_enabled = not Junk.squash_enabled
+			print("Squash and stretch ", "on" if Junk.squash_enabled else "off")
 
 
 func _on_hand_smashed(point: Vector2, hit_radius: float) -> void:
