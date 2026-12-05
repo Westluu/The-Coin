@@ -17,6 +17,7 @@ var _points: PackedVector2Array
 
 
 func _ready() -> void:
+	add_to_group("scrap")
 	# A random jagged shard shape.
 	for i in 5:
 		var angle := TAU * i / 5.0 + randf_range(-0.3, 0.3)
