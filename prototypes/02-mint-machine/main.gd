@@ -1,0 +1,295 @@
+extends Node2D
+## Wires the hand to the junk, adds the hit feedback ("juice"), and keeps
+## junk dropping into the yard like the free rusted heap.
+##
+## Toggles while playing: H hit-stop, S squash, F flash and cracks,
+## C screen shake, M sound. V switches the test robot vacuum on and off.
+
+const Junk := preload("res://junk.gd")
+## The junk scene. Open junk.tscn in the editor to tune how junk feels.
+@export var junk_scene: PackedScene = preload("res://junk.tscn")
+const Fx := preload("res://fx.gd")
+const Vacuum := preload("res://vacuum.gd")
+
+@export_group("Junk arrivals")
+## Seconds between new junk dropping in.
+@export var spawn_interval := 0.9
+## No new junk drops in while this many are already in the yard.
+@export var max_junk := 8
+## Oldest scrap is removed past this many pieces, to keep things fast.
+@export var max_scrap := 700
+
+## The kinds of junk that drop in. weight = how often (relative), movers =
+## which movements it can have. Everything else overrides junk.tscn's settings.
+const KINDS := {
+	small = {weight = 40, radius = 32.0, max_health = 2, scrap_count = 8, chunk_count = 2,
+		color = Color(0.62, 0.66, 0.72), movers = ["still", "wander", "hop", "hop"]},
+	medium = {weight = 35, radius = 52.0, max_health = 3, scrap_count = 16, chunk_count = 3,
+		color = Color(0.55, 0.6, 0.68), movers = ["still", "still", "wander", "hop"]},
+	big = {weight = 15, radius = 82.0, max_health = 6, scrap_count = 34, chunk_count = 5,
+		color = Color(0.48, 0.52, 0.58), movers = ["still", "wander"], wander_speed = 25.0},
+	explosive = {weight = 10, radius = 46.0, max_health = 2, scrap_count = 12, chunk_count = 3,
+		color = Color(0.85, 0.27, 0.2), movers = ["still"], explosive = true},
+}
+
+@export_group("Sweeping")
+## While the button is held, scrap on the floor within this distance of the hand gets pushed.
+@export var sweep_radius := 120.0
+## How fast scrap moves compared to the hand (1 = same speed).
+@export var sweep_push := 1.25
+## How strongly scrap is grabbed by the sweep. Higher = it follows the hand more tightly.
+@export var sweep_grip := 14.0
+## Fastest the hand can push scrap, so a wild flick doesn't launch it across the yard.
+@export var sweep_max_speed := 1500.0
+
+@export_group("Explosions")
+@export var explosion_radius := 200.0
+## Hits dealt to every piece of junk in range.
+@export var explosion_damage := 2
+## Short delay before the blast, so chain reactions ripple instead of all popping at once.
+@export var explosion_delay := 0.1
+@export_range(0.0, 1.0) var explosion_shake := 0.8
+
+@export_group("Hit-stop")
+## Freeze the game for a split second on impact.
+@export var hit_stop_enabled := true
+## Freeze on a normal hit, in seconds.
+@export_range(0.0, 0.3, 0.01) var hit_stop_time := 0.05
+## Freeze when the junk breaks, in seconds. Longer, so the final blow lands harder.
+@export_range(0.0, 0.3, 0.01) var break_stop_time := 0.12
+
+@export_group("Screen shake")
+## Shake added by a normal hit (0 to 1; the shake is this squared).
+@export_range(0.0, 1.0) var hit_shake := 0.3
+@export_range(0.0, 1.0) var break_shake := 0.55
+
+@export_group("Burst")
+@export var hit_sparks := 6
+@export var break_sparks := 16
+@export var break_dust := 10
+
+@onready var _hand: Node2D = $Hand
+@onready var _junk_layer: Node2D = $Junk
+@onready var _camera: Camera2D = $Camera
+@onready var _sfx: Node = $Sfx
+@onready var _counter: Label = $UI/Counter
+
+var scrap_swept := 0
+
+var _spawn_timer := 0.0
+var _freeze_until := 0
+var _freeze_id := 0
+
+
+func _ready() -> void:
+	add_to_group("main")
+	_counter.pivot_offset = Vector2(0, 24)
+	_hand.smashed.connect(_on_hand_smashed)
+	_hand.swiped.connect(_on_hand_swiped)
+	for i in 4:
+		_spawn_junk()
+
+
+func _process(delta: float) -> void:
+	Junk.hand_position = _hand.global_position
+	_spawn_timer -= delta
+	if _spawn_timer <= 0.0:
+		_spawn_timer = spawn_interval
+		if get_tree().get_nodes_in_group("junk").size() < max_junk:
+			_spawn_junk()
+	var scrap := get_tree().get_nodes_in_group("scrap")
+	for i in maxi(scrap.size() - max_scrap, 0):
+		scrap[i].queue_free()
+	_sweep(scrap, delta)
+
+
+## Holding the button and moving drags scrap along with the hand, like a
+## giant broom. Fast swipes also smash junk (see _on_hand_swiped).
+func _sweep(scrap: Array, delta: float) -> void:
+	if not _hand.held or delta == 0.0:
+		return
+	var push: Vector2 = (_hand.velocity * sweep_push).limit_length(sweep_max_speed)
+	if push.length() < 40.0:
+		return
+	var grip := 1.0 - exp(-sweep_grip * delta)
+	for piece in scrap:
+		if piece.height < 6.0 and piece.global_position.distance_to(_hand.global_position) < sweep_radius:
+			piece.velocity = piece.velocity.lerp(push, grip)
+			piece.queue_redraw()
+
+
+func _toggle_vacuum() -> void:
+	var existing := _junk_layer.get_node_or_null("Vacuum")
+	if existing:
+		existing.queue_free()
+		print("Vacuum off")
+		return
+	var vacuum := Vacuum.new()
+	vacuum.name = "Vacuum"
+	vacuum.position = Vector2(700, 0)
+	_junk_layer.add_child(vacuum)
+	print("Vacuum on")
+
+
+func on_scrap_collected(_scrap: Node2D) -> void:
+	scrap_swept += 1
+	_counter.text = "Scrap swept: %d" % scrap_swept
+	_counter.scale = Vector2(1.25, 1.25)
+	create_tween().tween_property(_counter, "scale", Vector2.ONE, 0.15)
+	_sfx.play("collect", 1.0 + minf(scrap_swept % 20, 10) * 0.03)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not event.pressed:
+		return
+	match event.keycode:
+		KEY_H:
+			hit_stop_enabled = not hit_stop_enabled
+			print("Hit-stop ", "on" if hit_stop_enabled else "off")
+		KEY_S:
+			Junk.squash_enabled = not Junk.squash_enabled
+			print("Squash and stretch ", "on" if Junk.squash_enabled else "off")
+		KEY_F:
+			Junk.flash_cracks_enabled = not Junk.flash_cracks_enabled
+			print("Flash and cracks ", "on" if Junk.flash_cracks_enabled else "off")
+		KEY_C:
+			_camera.shake_enabled = not _camera.shake_enabled
+			print("Screen shake ", "on" if _camera.shake_enabled else "off")
+		KEY_V:
+			_toggle_vacuum()
+		KEY_M:
+			_sfx.enabled = not _sfx.enabled
+			print("Sound ", "on" if _sfx.enabled else "off")
+
+
+func _on_hand_smashed(point: Vector2, hit_radius: float) -> void:
+	var hits: Array = []
+	for junk in get_tree().get_nodes_in_group("junk"):
+		if junk.is_hit_by(point, hit_radius):
+			hits.append(junk)
+	_hit_all(hits)
+
+
+func _on_hand_swiped(from: Vector2, to: Vector2, hit_radius: float) -> void:
+	var hits: Array = []
+	for junk in get_tree().get_nodes_in_group("junk"):
+		if junk.is_swiped_by(from, to, hit_radius):
+			hits.append(junk)
+	_hit_all(hits)
+
+
+func _hit_all(hits: Array, damage := 1) -> void:
+	var broke_anything := false
+	for junk in hits:
+		var top: Vector2 = junk.global_position + Vector2(0, -junk.radius * 1.2)
+		if junk.hit(damage):
+			broke_anything = true
+			_break_effects(junk.global_position, junk.radius)
+		else:
+			_hit_effects(top)
+	if broke_anything:
+		_hit_stop(break_stop_time)
+	elif not hits.is_empty():
+		_hit_stop(hit_stop_time)
+
+
+func _hit_effects(point: Vector2) -> void:
+	var fx := _spawn_fx(point)
+	fx.add_sparks(hit_sparks, 500.0)
+	_camera.add_trauma(hit_shake)
+	_sfx.play("hit")
+
+
+func _break_effects(point: Vector2, size: float) -> void:
+	var fx := _spawn_fx(point)
+	fx.add_sparks(break_sparks, 750.0)
+	fx.add_dust(break_dust, size * 2.0)
+	fx.add_ring(size * 3.0)
+	_camera.add_trauma(break_shake)
+	_sfx.play("break", 50.0 / size)
+
+
+func _spawn_fx(point: Vector2) -> Node2D:
+	var fx := Fx.new()
+	fx.position = point
+	fx.z_index = 10
+	add_child(fx)
+	return fx
+
+
+func _hit_stop(duration: float) -> void:
+	if not hit_stop_enabled or duration <= 0.0:
+		return
+	# Freeze everything by stopping game time, then restart it on a real-time
+	# clock. If hits overlap, the freeze ends at the latest end time.
+	var until := Time.get_ticks_msec() + int(duration * 1000.0)
+	if until <= _freeze_until:
+		return
+	_freeze_until = until
+	_freeze_id += 1
+	var my_id := _freeze_id
+	Engine.time_scale = 0.0
+	await get_tree().create_timer(duration, true, false, true).timeout
+	# Only the most recent freeze is allowed to end it.
+	if my_id == _freeze_id:
+		Engine.time_scale = 1.0
+
+
+func _spawn_junk() -> void:
+	var kind: Dictionary = _pick_kind()
+	var junk := junk_scene.instantiate()
+	for key in kind:
+		if key not in ["weight", "movers"]:
+			junk.set(key, kind[key])
+	match kind.movers.pick_random():
+		"wander": junk.movement = Junk.Movement.WANDER
+		"hop": junk.movement = Junk.Movement.HOP
+	var area: Rect2 = Junk.yard.grow(-120)
+	junk.position = Vector2(randf_range(area.position.x, area.end.x - 150), randf_range(area.position.y, area.end.y))
+	junk.broken.connect(_on_junk_broken)
+	junk.landed.connect(_on_junk_landed)
+	_junk_layer.add_child(junk)
+
+
+func _pick_kind() -> Dictionary:
+	var total := 0
+	for k in KINDS.values():
+		total += k.weight
+	var roll := randi_range(1, total)
+	for k in KINDS.values():
+		roll -= k.weight
+		if roll <= 0:
+			return k
+	return KINDS.medium
+
+
+func _on_junk_landed(junk: Node2D) -> void:
+	_sfx.play("thud", 50.0 / junk.radius)
+	_camera.add_trauma(0.08 * junk.radius / 50.0)
+	_spawn_fx(junk.global_position).add_dust(6, junk.radius * 1.2)
+
+
+func _on_junk_broken(junk: Node2D) -> void:
+	if junk.explosive:
+		_explode(junk.global_position)
+
+
+func _explode(point: Vector2) -> void:
+	await get_tree().create_timer(explosion_delay).timeout
+	var fx := _spawn_fx(point)
+	fx.add_sparks(30, 1100.0, Color(1.0, 0.55, 0.15))
+	fx.add_dust(16, explosion_radius * 0.8)
+	fx.add_ring(explosion_radius * 2.0, 0.35, Color(1.0, 0.7, 0.3, 0.9))
+	_camera.add_trauma(explosion_shake)
+	_sfx.play("explode")
+	# Blow nearby scrap outward.
+	for scrap in get_tree().get_nodes_in_group("scrap"):
+		var offset: Vector2 = scrap.global_position - point
+		if offset.length() < explosion_radius * 1.3:
+			scrap.velocity += offset.normalized() * 700.0 * (1.0 - offset.length() / (explosion_radius * 1.3))
+			scrap.vertical_speed = maxf(scrap.vertical_speed, 400.0)
+	var hits: Array = []
+	for junk in get_tree().get_nodes_in_group("junk"):
+		if junk.health > 0 and junk.can_be_hit() and junk.global_position.distance_to(point) <= explosion_radius + junk.radius:
+			hits.append(junk)
+	_hit_all(hits, explosion_damage)
