@@ -31,6 +31,16 @@ const KINDS := {
 		color = Color(0.85, 0.27, 0.2), movers = ["still"], explosive = true},
 }
 
+@export_group("Sweeping")
+## While the button is held, scrap on the floor within this distance of the hand gets pushed.
+@export var sweep_radius := 120.0
+## How fast scrap moves compared to the hand (1 = same speed).
+@export var sweep_push := 1.25
+## How strongly scrap is grabbed by the sweep. Higher = it follows the hand more tightly.
+@export var sweep_grip := 14.0
+## Fastest the hand can push scrap, so a wild flick doesn't launch it across the yard.
+@export var sweep_max_speed := 1500.0
+
 @export_group("Explosions")
 @export var explosion_radius := 200.0
 ## Hits dealt to every piece of junk in range.
@@ -61,6 +71,9 @@ const KINDS := {
 @onready var _junk_layer: Node2D = $Junk
 @onready var _camera: Camera2D = $Camera
 @onready var _sfx: Node = $Sfx
+@onready var _counter: Label = $UI/Counter
+
+var scrap_swept := 0
 
 var _spawn_timer := 0.0
 var _freeze_until := 0
@@ -68,6 +81,8 @@ var _freeze_id := 0
 
 
 func _ready() -> void:
+	add_to_group("main")
+	_counter.pivot_offset = Vector2(0, 24)
 	_hand.smashed.connect(_on_hand_smashed)
 	_hand.swiped.connect(_on_hand_swiped)
 	for i in 4:
@@ -84,6 +99,30 @@ func _process(delta: float) -> void:
 	var scrap := get_tree().get_nodes_in_group("scrap")
 	for i in maxi(scrap.size() - max_scrap, 0):
 		scrap[i].queue_free()
+	_sweep(scrap, delta)
+
+
+## Holding the button and moving drags scrap along with the hand, like a
+## giant broom. Fast swipes also smash junk (see _on_hand_swiped).
+func _sweep(scrap: Array, delta: float) -> void:
+	if not _hand.held or delta == 0.0:
+		return
+	var push: Vector2 = (_hand.velocity * sweep_push).limit_length(sweep_max_speed)
+	if push.length() < 40.0:
+		return
+	var grip := 1.0 - exp(-sweep_grip * delta)
+	for piece in scrap:
+		if piece.height < 6.0 and piece.global_position.distance_to(_hand.global_position) < sweep_radius:
+			piece.velocity = piece.velocity.lerp(push, grip)
+			piece.queue_redraw()
+
+
+func on_scrap_collected(_scrap: Node2D) -> void:
+	scrap_swept += 1
+	_counter.text = "Scrap swept: %d" % scrap_swept
+	_counter.scale = Vector2(1.25, 1.25)
+	create_tween().tween_property(_counter, "scale", Vector2.ONE, 0.15)
+	_sfx.play("collect", 1.0 + minf(scrap_swept % 20, 10) * 0.03)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

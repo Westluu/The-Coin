@@ -25,3 +25,30 @@ script = ExtResource("3_hand")
 
 [node name="Sfx" type="Node" parent="."]
 script = ExtResource("5_sfx")
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="Counter" type="Label" parent="UI"]
+offset_left = 24.0
+offset_top = 16.0
+offset_right = 424.0
+offset_bottom = 64.0
+theme_override_font_sizes/font_size = 34
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+text = "Scrap swept: 0"
+
+[node name="Help" type="Label" parent="UI"]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -64.0
+offset_right = 1200.0
+offset_bottom = -12.0
+grow_vertical = 0
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(1, 1, 1, 0.75)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+text = "Click: smash    Hold + swipe fast: smash everything in the way    Hold + drag: sweep scrap into the mint room\nToggles: H hit-stop   S squash   F flash/cracks   C screen shake   M sound"
