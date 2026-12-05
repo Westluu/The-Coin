@@ -22,9 +22,10 @@ static var flash_cracks_enabled := true
 @export var squash_damping := 14.0                  ## Lower = more wobble.
 @export var flash_time := 0.08                      ## How long the white flash takes to fade.
 @export var crack_color := Color(0.12, 0.12, 0.15)
-@export var scrap_count := 10
+@export var scrap_count := 16
+@export var chunk_count := 3            ## Bigger pieces of the can (lid, sides).
 @export var scrap_speed := Vector2(150, 450)       ## Min/max sideways speed of scrap.
-@export var scrap_launch := Vector2(350, 750)      ## Min/max upward speed of scrap.
+@export var scrap_launch := Vector2(450, 950)      ## Min/max upward speed of scrap.
 
 var health: int
 var _shake_left := 0.0
@@ -108,6 +109,16 @@ func _burst() -> void:
 		scrap.color = color.lightened(randf_range(-0.2, 0.2))
 		scrap.piece_size = randf_range(6, 12)
 		get_parent().add_child(scrap)
+	for i in chunk_count:
+		var chunk := Scrap.new()
+		chunk.position = global_position
+		chunk.velocity = Vector2.from_angle(randf() * TAU) * randf_range(100, 300)
+		chunk.vertical_speed = randf_range(600, 900)
+		chunk.height = radius
+		chunk.spin = randf_range(-8, 8)
+		chunk.color = color.darkened(randf_range(0.0, 0.25))
+		chunk.piece_size = radius * randf_range(0.35, 0.5)
+		get_parent().add_child(chunk)
 	broken.emit(self)
 	queue_free()
 

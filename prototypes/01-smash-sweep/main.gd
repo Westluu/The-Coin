@@ -1,21 +1,37 @@
 extends Node2D
 ## Wires the hand to the junk, adds the hit feedback ("juice"), and brings
 ## back a new piece of junk after one breaks so there's always something to hit.
+##
+## Toggles while playing: H hit-stop, S squash, F flash and cracks,
+## C screen shake, M sound.
 
 const Junk := preload("res://junk.gd")
+const Fx := preload("res://fx.gd")
 
 @export var respawn_delay := 1.0
 
 @export_group("Hit-stop")
-## Freeze the game for a split second on impact. Press H while playing to toggle.
+## Freeze the game for a split second on impact.
 @export var hit_stop_enabled := true
 ## Freeze on a normal hit, in seconds.
 @export_range(0.0, 0.3, 0.01) var hit_stop_time := 0.05
 ## Freeze when the junk breaks, in seconds. Longer, so the final blow lands harder.
 @export_range(0.0, 0.3, 0.01) var break_stop_time := 0.12
 
+@export_group("Screen shake")
+## Shake added by a normal hit (0 to 1; the shake is this squared).
+@export_range(0.0, 1.0) var hit_shake := 0.3
+@export_range(0.0, 1.0) var break_shake := 0.55
+
+@export_group("Burst")
+@export var hit_sparks := 6
+@export var break_sparks := 16
+@export var break_dust := 10
+
 @onready var _hand: Node2D = $Hand
 @onready var _junk_layer: Node2D = $Junk
+@onready var _camera: Camera2D = $Camera
+@onready var _sfx: Node = $Sfx
 
 var _freeze_until := 0
 var _freeze_id := 0
@@ -39,6 +55,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_F:
 			Junk.flash_cracks_enabled = not Junk.flash_cracks_enabled
 			print("Flash and cracks ", "on" if Junk.flash_cracks_enabled else "off")
+		KEY_C:
+			_camera.shake_enabled = not _camera.shake_enabled
+			print("Screen shake ", "on" if _camera.shake_enabled else "off")
+		KEY_M:
+			_sfx.enabled = not _sfx.enabled
+			print("Sound ", "on" if _sfx.enabled else "off")
 
 
 func _on_hand_smashed(point: Vector2, hit_radius: float) -> void:
@@ -47,10 +69,40 @@ func _on_hand_smashed(point: Vector2, hit_radius: float) -> void:
 	for junk in get_tree().get_nodes_in_group("junk"):
 		if junk.is_hit_by(point, hit_radius):
 			hit_anything = true
+			var top: Vector2 = junk.global_position + Vector2(0, -junk.radius * 1.2)
 			if junk.hit():
 				broke_anything = true
-	if hit_anything:
-		_hit_stop(break_stop_time if broke_anything else hit_stop_time)
+				_break_effects(junk.global_position, junk.radius)
+			else:
+				_hit_effects(top)
+	if broke_anything:
+		_hit_stop(break_stop_time)
+	elif hit_anything:
+		_hit_stop(hit_stop_time)
+
+
+func _hit_effects(point: Vector2) -> void:
+	var fx := _spawn_fx(point)
+	fx.add_sparks(hit_sparks, 500.0)
+	_camera.add_trauma(hit_shake)
+	_sfx.play("hit")
+
+
+func _break_effects(point: Vector2, size: float) -> void:
+	var fx := _spawn_fx(point)
+	fx.add_sparks(break_sparks, 750.0)
+	fx.add_dust(break_dust, size * 2.0)
+	fx.add_ring(size * 3.0)
+	_camera.add_trauma(break_shake)
+	_sfx.play("break", 50.0 / size)
+
+
+func _spawn_fx(point: Vector2) -> Node2D:
+	var fx := Fx.new()
+	fx.position = point
+	fx.z_index = 10
+	add_child(fx)
+	return fx
 
 
 func _hit_stop(duration: float) -> void:
