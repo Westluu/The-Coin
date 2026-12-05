@@ -15,9 +15,13 @@ const Scrap := preload("res://scrap.gd")
 ## Squash and stretch: the can squishes flat when hit, then springs back
 ## past its normal shape and wobbles to rest. Press S while playing to toggle.
 static var squash_enabled := true
+## White flash and cracks. Press F while playing to toggle (off shows the old health dots).
+static var flash_cracks_enabled := true
 @export_range(0.0, 0.8) var squash_amount := 0.35   ## How flat it gets (0.35 = 35% shorter).
 @export var squash_stiffness := 600.0               ## How fast it springs back.
 @export var squash_damping := 14.0                  ## Lower = more wobble.
+@export var flash_time := 0.08                      ## How long the white flash takes to fade.
+@export var crack_color := Color(0.12, 0.12, 0.15)
 @export var scrap_count := 10
 @export var scrap_speed := Vector2(150, 450)       ## Min/max sideways speed of scrap.
 @export var scrap_launch := Vector2(350, 750)      ## Min/max upward speed of scrap.
@@ -27,11 +31,31 @@ var _shake_left := 0.0
 var _body_offset := Vector2.ZERO
 var _squash := 0.0          # Positive = squished flat, negative = stretched tall.
 var _squash_speed := 0.0
+var _flash := 0.0           # 1 = fully white, fades to 0.
+var _cracks: Array[PackedVector2Array] = []  # One crack per hit it can take before breaking.
 
 
 func _ready() -> void:
 	health = max_health
 	add_to_group("junk")
+	for i in max_health - 1:
+		_cracks.append_array(_make_crack())
+
+
+## A jagged crack starting at the can's edge and running inward, plus one
+## branch. Points are in "can space": x from -1 (left) to 1 (right),
+## y from 0 (floor) to 1 (rim), so they stretch along with squash.
+func _make_crack() -> Array[PackedVector2Array]:
+	var side := -1.0 if randf() < 0.5 else 1.0
+	var point := Vector2(side, randf_range(0.25, 0.85))
+	var main := PackedVector2Array([point])
+	for i in randi_range(4, 6):
+		point += Vector2(-side * randf_range(0.12, 0.25), randf_range(-0.15, 0.15))
+		point.y = clampf(point.y, 0.05, 0.95)
+		main.append(point)
+	var start := main[randi_range(1, main.size() - 2)]
+	var branch := PackedVector2Array([start, start + Vector2(-side * 0.15, randf_range(0.12, 0.2) * (1 if randf() < 0.5 else -1))])
+	return [main, branch]
 
 
 func is_hit_by(point: Vector2, hit_radius: float) -> bool:
@@ -45,6 +69,8 @@ func hit() -> bool:
 		_burst()
 		return true
 	_shake_left = shake_time
+	if flash_cracks_enabled:
+		_flash = 1.0
 	if squash_enabled:
 		_squash = squash_amount
 		_squash_speed = 0.0
@@ -52,6 +78,7 @@ func hit() -> bool:
 
 
 func _process(delta: float) -> void:
+	_flash = maxf(_flash - delta / flash_time, 0.0)
 	# Damped spring pulling the squash back to 0. It overshoots into a
 	# stretch, which is what makes it feel springy rather than just shrinking.
 	# Stepped in small slices so a slow frame can't make it explode.
@@ -98,14 +125,26 @@ func _draw() -> void:
 	var sy := 1.0 - _squash
 	var r := radius * sx
 	var body_height := radius * 1.2 * sy
-	draw_rect(Rect2(o + Vector2(-r, -body_height), Vector2(r * 2, body_height)), color.darkened(0.15))
+	# The flash tints everything toward white.
+	var body := color.darkened(0.15).lerp(Color.WHITE, _flash)
+	var lid := color.lightened(0.15).lerp(Color.WHITE, _flash)
+	draw_rect(Rect2(o + Vector2(-r, -body_height), Vector2(r * 2, body_height)), body)
 	draw_set_transform(o, 0.0, Vector2(1.0, 0.45))
-	draw_circle(Vector2.ZERO, r, color.darkened(0.15))
+	draw_circle(Vector2.ZERO, r, body)
 	draw_set_transform(o + Vector2(0, -body_height), 0.0, Vector2(1.0, 0.45))
-	draw_circle(Vector2.ZERO, r, color.lightened(0.15))
+	draw_circle(Vector2.ZERO, r, lid)
 	draw_set_transform(Vector2.ZERO)
 
-	# Health pips above the can (placeholder; cracks replace these in step 3).
-	for i in max_health:
-		var pip := Vector2((i - (max_health - 1) / 2.0) * 16.0, -radius * 1.2 - radius * 0.45 - 16.0)
-		draw_circle(pip, 5.0, Color.WHITE if i < health else Color(1, 1, 1, 0.2))
+	if flash_cracks_enabled:
+		# Each hit taken reveals two more crack lines (a crack and its branch).
+		var shown := (max_health - health) * 2
+		for i in mini(shown, _cracks.size()):
+			var line := PackedVector2Array()
+			for p in _cracks[i]:
+				line.append(o + Vector2(p.x * r * 0.95, -p.y * body_height))
+			draw_polyline(line, crack_color.lerp(Color.WHITE, _flash), 3.0 if i % 2 == 0 else 2.0)
+	else:
+		# Old placeholder health dots, for comparing.
+		for i in max_health:
+			var pip := Vector2((i - (max_health - 1) / 2.0) * 16.0, -radius * 1.2 - radius * 0.45 - 16.0)
+			draw_circle(pip, 5.0, Color.WHITE if i < health else Color(1, 1, 1, 0.2))

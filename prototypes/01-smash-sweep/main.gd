@@ -36,6 +36,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_S:
 			Junk.squash_enabled = not Junk.squash_enabled
 			print("Squash and stretch ", "on" if Junk.squash_enabled else "off")
+		KEY_F:
+			Junk.flash_cracks_enabled = not Junk.flash_cracks_enabled
+			print("Flash and cracks ", "on" if Junk.flash_cracks_enabled else "off")
 
 
 func _on_hand_smashed(point: Vector2, hit_radius: float) -> void:
