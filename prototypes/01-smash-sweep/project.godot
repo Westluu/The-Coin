@@ -1,5 +1,10 @@
 ; Engine configuration file.
-; Prototype 1: smash and sweep. Throwaway greybox, see docs/development-plan.md.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
 
 config_version=5
 

@@ -1,3 +1,15 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://floor.gd" id="1_floor"]
+[ext_resource type="Script" path="res://hand.gd" id="2_hand"]
+
 [node name="Main" type="Node2D"]
+
+[node name="Floor" type="Node2D" parent="."]
+script = ExtResource("1_floor")
+
+[node name="Camera" type="Camera2D" parent="."]
+zoom = Vector2(0.78, 0.78)
+
+[node name="Hand" type="Node2D" parent="."]
+script = ExtResource("2_hand")
