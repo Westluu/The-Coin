@@ -16,8 +16,8 @@ script = ExtResource("2_floor")
 y_sort_enabled = true
 
 [node name="Camera" type="Camera2D" parent="."]
-position = Vector2(-200, 12)
-zoom = Vector2(0.66, 0.66)
+position = Vector2(-200, -20)
+zoom = Vector2(0.62, 0.62)
 script = ExtResource("4_camera")
 
 [node name="Hand" type="Node2D" parent="."]
@@ -48,8 +48,8 @@ offset_top = -64.0
 offset_right = 1200.0
 offset_bottom = -12.0
 grow_vertical = 0
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(1, 1, 1, 0.75)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 5
-text = "Click: smash    Hold + swipe fast: smash everything in the way    Hold + drag: sweep scrap into the mint room\nToggles: H hit-stop   S squash   F flash/cracks   C screen shake   M sound   V test robot vacuum"
+text = "Junkyard: click smash · fast swipe smash a path · drag sweep.   Mint room: hold to scoop with the net, let go over the hopper · tap the machine to stamp\nToggles: A auto-stamper   G stamp hint   V vacuum   H hit-stop   S squash   F flash/cracks   C shake   M sound"

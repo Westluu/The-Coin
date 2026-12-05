@@ -18,6 +18,12 @@ func _ready() -> void:
 	_add("explode", _make(0.9, _explode_sample()))
 	_add("collect", _make(0.12, _collect_sample()))
 	_add("thud", _make(0.18, _thud_sample()))
+	_add("ding", _make(1.2, _ding_sample()))
+	_add("clang", _make(0.7, _clang_sample()))
+	_add("clunk", _make(0.3, _clunk_sample()))
+	_add("sparkle", _make(0.45, _sparkle_sample()))
+	_add("plop", _make(0.25, _plop_sample()))
+	_add("rumble", _make(0.6, _rumble_sample()))
 
 
 func play(sound: String, pitch := 1.0) -> void:
@@ -91,3 +97,46 @@ func _thud_sample() -> Callable:
 	var st := [0.0]
 	return func(t: float) -> float:
 		return sin(TAU * 80.0 * t) * exp(-t * 25.0) * 0.9 + _noise(st, 0.2) * exp(-t * 30.0) * 0.4
+
+
+func _ding_sample() -> Callable:
+	return func(t: float) -> float:
+		return (sin(TAU * 1760.0 * t) * 0.35 + sin(TAU * 2640.0 * t) * 0.2 + sin(TAU * 4400.0 * t) * 0.08) * exp(-t * 3.5)
+
+
+func _clang_sample() -> Callable:
+	var st := [0.0]
+	return func(t: float) -> float:
+		# Inharmonic partials make it sound like struck metal.
+		return _noise(st, 0.5) * exp(-t * 40.0) * 0.8 \
+			+ sin(TAU * 523.0 * t) * exp(-t * 5.0) * 0.35 \
+			+ sin(TAU * 1307.0 * t) * exp(-t * 6.0) * 0.25 \
+			+ sin(TAU * 2153.0 * t) * exp(-t * 8.0) * 0.15 \
+			+ sin(TAU * 90.0 * t) * exp(-t * 20.0) * 0.8
+
+
+func _clunk_sample() -> Callable:
+	var st := [0.0]
+	return func(t: float) -> float:
+		return _noise(st, 0.15) * exp(-t * 25.0) * 0.9 + sin(TAU * 140.0 * t) * exp(-t * 22.0) * 0.7
+
+
+func _sparkle_sample() -> Callable:
+	return func(t: float) -> float:
+		var notes := [2093.0, 2637.0, 3136.0, 4186.0]
+		var i := mini(int(t / 0.07), 3)
+		var local := t - i * 0.07
+		return sin(TAU * notes[i] * t) * exp(-local * 18.0) * 0.3
+
+
+func _plop_sample() -> Callable:
+	var st := [0.0]
+	return func(t: float) -> float:
+		return sin(TAU * (300.0 - t * 800.0) * t) * exp(-t * 18.0) * 0.6 + _noise(st, 0.3) * exp(-t * 30.0) * 0.4
+
+
+func _rumble_sample() -> Callable:
+	var st := [0.0]
+	return func(t: float) -> float:
+		var env := minf(t * 8.0, 1.0) * exp(-t * 3.0)
+		return _noise(st, 0.05) * env * 1.4 + sin(TAU * 55.0 * t) * env * 0.4

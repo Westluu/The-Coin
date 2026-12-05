@@ -5,6 +5,7 @@ extends Node2D
 
 signal smashed(point: Vector2, hit_radius: float)
 signal swiped(from: Vector2, to: Vector2, hit_radius: float)
+signal released(point: Vector2)
 
 ## 0 = sticks to the mouse exactly. Higher = lags behind a little, feels heavier.
 @export_range(0.0, 30.0) var follow_lag := 0.0
@@ -20,6 +21,13 @@ signal swiped(from: Vector2, to: Vector2, hit_radius: float)
 @export var hand_color := Color(1.0, 0.82, 0.62)
 @export var outline_color := Color(0.35, 0.22, 0.15)
 @export var shadow_color := Color(0, 0, 0, 0.3)
+
+## In the mint room the hand holds a net instead of smashing.
+var net_mode := false
+## Scrap currently in the net.
+var net_count := 0
+@export var net_radius := 70.0
+@export var net_capacity := 25
 
 ## True while the button is held down.
 var held := false
@@ -42,8 +50,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		held = event.pressed
 		if event.pressed:
-			_slam_left = slam_time
+			if not net_mode:
+				_slam_left = slam_time
 			smashed.emit(global_position, hit_radius)
+		else:
+			released.emit(global_position)
 
 
 func _process(delta: float) -> void:
@@ -72,6 +83,9 @@ func is_swiping() -> bool:
 
 
 func _draw() -> void:
+	if net_mode:
+		_draw_net()
+		return
 	# Shadow on the floor: this is where the hand is "really" pointing.
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
 	draw_circle(Vector2.ZERO, hand_radius, shadow_color)
@@ -94,3 +108,26 @@ func _draw() -> void:
 		draw_circle(finger, 8.0, hand_color)
 	draw_circle(Vector2.ZERO, hand_radius, outline_color)
 	draw_circle(Vector2.ZERO, hand_radius - 3.0, hand_color)
+
+
+func _draw_net() -> void:
+	# A scoop net: a hoop on the floor with mesh, and the scrap caught in it.
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
+	draw_circle(Vector2.ZERO, net_radius, Color(0, 0, 0, 0.15))
+	var lift := 0.0 if held else -30.0
+	draw_set_transform(Vector2(0, lift), 0.0, Vector2(1.0, 0.5))
+	for i in range(-3, 4):
+		var x := i * net_radius / 4.0
+		var y := sqrt(maxf(net_radius * net_radius - x * x, 0.0))
+		draw_line(Vector2(x, -y), Vector2(x, y), Color(1, 1, 1, 0.25), 2.0)
+		draw_line(Vector2(-y, x), Vector2(y, x), Color(1, 1, 1, 0.25), 2.0)
+	draw_arc(Vector2.ZERO, net_radius, 0.0, TAU, 40, Color(0.85, 0.6, 0.3), 6.0)
+	var fill := float(net_count) / net_capacity
+	if net_count > 0:
+		draw_circle(Vector2.ZERO, net_radius * 0.75 * sqrt(fill), Color(0.6, 0.63, 0.68))
+	draw_set_transform(Vector2.ZERO)
+	# Handle back toward the player.
+	draw_line(Vector2(0, lift + net_radius * 0.5), Vector2(30, lift + net_radius * 0.5 + 70), Color(0.55, 0.35, 0.2), 8.0)
+	if net_count > 0:
+		draw_string(ThemeDB.fallback_font, Vector2(-40, lift - net_radius * 0.5 - 10), "%d/%d" % [net_count, net_capacity],
+			HORIZONTAL_ALIGNMENT_CENTER, 80, 24, Color.WHITE)

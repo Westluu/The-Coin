@@ -12,6 +12,8 @@ const Fx := preload("res://fx.gd")
 const Vacuum := preload("res://vacuum.gd")
 const Scrap := preload("res://scrap.gd")
 const Layout := preload("res://layout.gd")
+const Machine := preload("res://machine.gd")
+const Coin := preload("res://coin.gd")
 
 @export_group("Junk arrivals")
 ## Seconds between new junk dropping in.
@@ -43,6 +45,18 @@ const KINDS := {
 @export var sweep_grip := 14.0
 ## Fastest the hand can push scrap, so a wild flick doesn't launch it across the yard.
 @export var sweep_max_speed := 1500.0
+
+@export_group("Netting")
+## Dropping the net within this distance of the hopper mouth puts the scrap in.
+@export var hopper_radius := 100.0
+
+@export_group("Coins")
+## What a coin is worth by stamp grade (coin value = metal x grade; tin = 1).
+@export var bad_value := 0.25
+@export var passable_value := 1.0
+@export var perfect_value := 3.0
+## Oldest coins are removed past this many, to keep things fast.
+@export var max_coins := 500
 
 @export_group("Explosions")
 @export var explosion_radius := 200.0
@@ -76,6 +90,11 @@ const KINDS := {
 @onready var _sfx: Node = $Sfx
 @onready var _status: Label = $UI/Status
 
+var machine: Node2D
+var coins_by_grade := [0, 0, 0]
+var coin_value := 0.0
+var _coins_on_pile := 0
+
 var _spawn_timer := 0.0
 var _freeze_until := 0
 var _freeze_id := 0
@@ -85,6 +104,13 @@ func _ready() -> void:
 	add_to_group("main")
 	_hand.smashed.connect(_on_hand_smashed)
 	_hand.swiped.connect(_on_hand_swiped)
+	_hand.released.connect(_on_hand_released)
+	machine = Machine.new()
+	machine.position = Layout.MACHINE
+	machine.stamped.connect(_on_stamped)
+	machine.ready_to_stamp.connect(_on_ready_to_stamp)
+	machine.melt_started.connect(func(): _sfx.play("rumble"))
+	_junk_layer.add_child(machine)
 	for i in 4:
 		_spawn_junk()
 
@@ -99,7 +125,126 @@ func _process(delta: float) -> void:
 	var scrap := get_tree().get_nodes_in_group("scrap")
 	for i in maxi(scrap.size() - max_scrap, 0):
 		scrap[i].queue_free()
-	_sweep(scrap, delta)
+	_hand.net_mode = Layout.in_mint_room(_hand.global_position)
+	if _hand.net_mode:
+		_scoop(scrap)
+	else:
+		_sweep(scrap, delta)
+	var coins := get_tree().get_nodes_in_group("coins")
+	for i in maxi(coins.size() - max_coins, 0):
+		coins[i].queue_free()
+	_update_status()
+
+
+## Holding the button in the mint room scoops up scrap under the net.
+func _scoop(scrap: Array) -> void:
+	if not _hand.held:
+		return
+	for piece in scrap:
+		if _hand.net_count >= _hand.net_capacity:
+			return
+		if piece.in_mint and piece.height < 6.0 and piece.global_position.distance_to(_hand.global_position) < _hand.net_radius:
+			piece._collected = true
+			piece.queue_free()
+			_hand.net_count += 1
+			if _hand.net_count % 3 == 0:
+				_sfx.play("collect", 0.8 + _hand.net_count * 0.02)
+
+
+## Letting go of the net: over the hopper the scrap goes in, anywhere else it spills.
+func _on_hand_released(point: Vector2) -> void:
+	var count: int = _hand.net_count
+	if count == 0:
+		return
+	_hand.net_count = 0
+	if point.distance_to(machine.hopper_point()) < hopper_radius:
+		machine.add_scrap(count)
+		_sfx.play("plop", 1.0 - count * 0.01)
+		var fx := _spawn_fx(machine.hopper_point())
+		fx.add_dust(5, 50.0)
+		fx.add_text("+%d" % count, Color(1, 0.9, 0.5), 30, 0.6)
+	else:
+		_spill(point, count)
+
+
+func _spill(point: Vector2, count: int) -> void:
+	for i in count:
+		var piece := Scrap.new()
+		piece.in_mint = Layout.in_mint_room(point)
+		piece.position = point + Vector2(randf_range(-20, 20), randf_range(-10, 10))
+		piece.height = 30.0
+		piece.velocity = Vector2.from_angle(randf() * TAU) * randf_range(30, 150)
+		piece.color = Color(0.58, 0.62, 0.68).lightened(randf_range(-0.2, 0.2))
+		piece.piece_size = randf_range(6, 12)
+		_junk_layer.add_child(piece)
+
+
+func _on_ready_to_stamp() -> void:
+	_sfx.play("ding")
+	_spawn_fx(machine.global_position + Vector2(0, -400)).add_text("DING!", Color(0.6, 1.0, 0.7), 36, 0.7)
+
+
+func _on_stamped(grade: int, count: int) -> void:
+	var die: Vector2 = machine.die_point()
+	var fx := _spawn_fx(die + Vector2(0, -40))
+	match grade:
+		Machine.Grade.PERFECT:
+			_sfx.play("clang", 1.1)
+			_sfx.play("sparkle")
+			fx.add_text("PERFECT!", Color(1.0, 0.85, 0.3), 56, 1.1)
+			fx.add_sparks(30, 900.0, Color(1.0, 0.95, 0.6))
+			fx.add_ring(260.0, 0.4, Color(1.0, 0.9, 0.4, 0.9))
+			_camera.add_trauma(0.6)
+			_hit_stop(0.15)
+		Machine.Grade.PASSABLE:
+			_sfx.play("clang", 0.9)
+			fx.add_text("Passable", Color(0.85, 0.88, 0.95), 36, 0.8)
+			fx.add_sparks(10, 600.0)
+			_camera.add_trauma(0.35)
+			_hit_stop(0.06)
+		_:
+			_sfx.play("clunk")
+			fx.add_text("Bad...", Color(0.6, 0.6, 0.55), 34, 0.8)
+			fx.add_dust(6, 40.0)
+			_camera.add_trauma(0.2)
+	var value: float = [bad_value, passable_value, perfect_value][grade]
+	coins_by_grade[grade] += count
+	coin_value += value * count
+	for i in count:
+		var coin := Coin.new()
+		coin.grade = grade
+		coin.start = die
+		var spot := Vector2.from_angle(randf() * TAU) * randf() * Vector2(100, 50)
+		coin.target = Layout.COIN_PILE + spot
+		# The pile builds up in the middle as more coins land.
+		coin.rest_height = minf(_coins_on_pile * 0.12, 45.0) * (1.0 - spot.length() / 100.0)
+		coin.flight_time = randf_range(0.45, 0.7)
+		coin.delay = i * 0.04
+		coin.landed.connect(_on_coin_landed)
+		_coins_on_pile += 1
+		_junk_layer.add_child(coin)
+
+
+func _on_coin_landed(coin: Node2D) -> void:
+	if randf() < 0.5:
+		_sfx.play("collect", 1.3 if coin.grade == 2 else 1.0)
+
+
+func _update_status() -> void:
+	var machine_text := ""
+	match machine.state:
+		Machine.State.IDLE:
+			machine_text = "waiting for scrap" if machine.hopper == 0 else "tap it to melt a partial batch, or fill the hopper"
+		Machine.State.MELTING:
+			machine_text = "melting %d%%" % int(machine._melt * 100)
+		Machine.State.READY:
+			machine_text = "READY: tap the machine when the press is at the bottom"
+		Machine.State.STAMPING:
+			machine_text = "stamping"
+	_status.text = "Hopper: %d/%d   Machine: %s\nCoins: %d  (Perfect %d · Passable %d · Bad %d)   Value: %.1f" % [
+		machine.hopper, machine.batch_size, machine_text,
+		coins_by_grade[0] + coins_by_grade[1] + coins_by_grade[2],
+		coins_by_grade[2], coins_by_grade[1], coins_by_grade[0], coin_value]
 
 
 ## Holding the button and moving drags scrap along with the hand, like a
@@ -170,12 +315,22 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			print("Screen shake ", "on" if _camera.shake_enabled else "off")
 		KEY_V:
 			_toggle_vacuum()
+		KEY_A:
+			Machine.auto_stamp = not Machine.auto_stamp
+			print("Auto-stamper ", "on" if Machine.auto_stamp else "off")
+		KEY_G:
+			Machine.show_hint = not Machine.show_hint
+			print("Stamp hint ", "on" if Machine.show_hint else "off")
 		KEY_M:
 			_sfx.enabled = not _sfx.enabled
 			print("Sound ", "on" if _sfx.enabled else "off")
 
 
 func _on_hand_smashed(point: Vector2, hit_radius: float) -> void:
+	if Layout.in_mint_room(point):
+		if machine.is_tap(point):
+			machine.tap()
+		return
 	var hits: Array = []
 	for junk in get_tree().get_nodes_in_group("junk"):
 		if junk.is_hit_by(point, hit_radius):
@@ -184,6 +339,8 @@ func _on_hand_smashed(point: Vector2, hit_radius: float) -> void:
 
 
 func _on_hand_swiped(from: Vector2, to: Vector2, hit_radius: float) -> void:
+	if Layout.in_mint_room(to):
+		return
 	var hits: Array = []
 	for junk in get_tree().get_nodes_in_group("junk"):
 		if junk.is_swiped_by(from, to, hit_radius):

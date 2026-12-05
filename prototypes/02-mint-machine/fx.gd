@@ -8,6 +8,12 @@ var _ring_age := -1.0
 var _ring_life := 0.0
 var _ring_radius := 0.0
 var _ring_color := Color.WHITE
+var _texts: Array[Dictionary] = []
+
+
+## Floating text that rises and fades, like "PERFECT!".
+func add_text(text: String, color := Color.WHITE, size := 40, life := 0.9) -> void:
+	_texts.append({text = text, color = color, size = size, age = 0.0, life = life})
 
 
 func add_sparks(count: int, speed: float, color := Color(1.0, 0.85, 0.35)) -> void:
@@ -47,7 +53,10 @@ func _process(delta: float) -> void:
 		_ring_age += delta
 		if _ring_age > _ring_life:
 			_ring_age = -1.0
-	if _sparks.is_empty() and _dust.is_empty() and _ring_age < 0.0:
+	for t in _texts:
+		t.age += delta
+	_texts = _texts.filter(func(t): return t.age < t.life)
+	if _sparks.is_empty() and _dust.is_empty() and _ring_age < 0.0 and _texts.is_empty():
 		queue_free()
 	queue_redraw()
 
@@ -63,6 +72,16 @@ func _draw() -> void:
 		c.a *= 1.0 - k
 		draw_arc(Vector2.ZERO, _ring_radius * (0.3 + 0.7 * sqrt(k)), 0.0, TAU, 48, c, 10.0 * (1.0 - k) + 1.0)
 		draw_set_transform(Vector2.ZERO)
+	var font := ThemeDB.fallback_font
+	for t in _texts:
+		var k: float = t.age / t.life
+		var c: Color = t.color
+		c.a = 1.0 - k * k
+		var pop := 1.0 + 0.4 * maxf(0.0, 1.0 - k * 8.0)  # Pops in big, then settles.
+		var size := int(t.size * pop)
+		var pos := Vector2(-200, -k * 80.0)
+		draw_string_outline(font, pos, t.text, HORIZONTAL_ALIGNMENT_CENTER, 400, size, 8, Color(0, 0, 0, c.a))
+		draw_string(font, pos, t.text, HORIZONTAL_ALIGNMENT_CENTER, 400, size, c)
 	for s in _sparks:
 		var k: float = s.life / s.max
 		var c: Color = s.color

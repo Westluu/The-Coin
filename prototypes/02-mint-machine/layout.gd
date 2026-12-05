@@ -9,9 +9,9 @@ const FENCE := 24.0
 ## Half the height of the doorway between the rooms (centred on y = 0).
 const DOOR_HALF := 110.0
 ## Where the mint machine stands (its base, on the floor).
-const MACHINE := Vector2(520, -60)
+const MACHINE := Vector2(500, 40)
 ## Where the coins pile up.
-const COIN_PILE := Vector2(560, 300)
+const COIN_PILE := Vector2(560, 320)
 
 
 static func in_mint_room(point: Vector2) -> bool:
