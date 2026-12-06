@@ -20,7 +20,7 @@ The loop: order junk → smash it → sweep it to the mint room → net it into 
 
 | Currency | Where it comes from | What it buys | Notes |
 |---|---|---|---|
-| Fake coins | The stamp press | Nothing, except play at the casino | Pile up in the workshop; junkbot thieves go after them |
+| Fake coins | The stamp press | Nothing, except play at the casino | Pile up in the workshop |
 | Cash | Casino winnings | Everything: junk orders, upgrades, repairs, Bubbles' tanks | Safe once banked |
 
 The casino is the only bridge, so it is how you progress. Coin value comes from the metal tier; mint machine upgrades make more coins, faster.
@@ -101,7 +101,7 @@ Ordering junk (cash):
 |---|---|---|
 | Rusted heap | Free, slow trickle | Mostly tin, harmless bots. A safety net so nobody gets stuck. |
 | Used junk | Cheap | Copper, wandering bots |
-| Working junk | Mid | Silver, thief bots |
+| Working junk | Mid | Silver, bots that rush the tank |
 | Premium crate | Pricey | Gold and platinum, bots that fight back |
 | Mystery dumpster | Gamble | Anything, including a boss |
 
@@ -109,15 +109,15 @@ Quirky junk: shiny variants worth far more, exploding junk that chain-smashes it
 
 ## Junkbots
 
-Junk that wakes up. Smash it fast for 5 to 10 times the scrap; leave it and it causes trouble. Bots never hurt the player: fighting back costs time and loot, never health, and there is no game over.
+Junk that wakes up. Bots arrive asleep inside the junk you order, so you choose when the danger comes: the pricier the order, the more and tougher the bots. Smash one before it wakes for 5 to 10 times the scrap; leave it and it wakes up and goes for Bubbles' tank. Every bot goes for the tank, each in its own way. Bots never hurt the player directly, but if they break the tank, the game is over (see [Defending Bubbles' tank](#defending-bubbles-tank)).
 
-Every fight-back move has a warning (at least half a second), a counter, and a small cost if missed: a hammer stun of 2 seconds at most, an escape, or lost coins.
+Every fight-back move has a warning (at least half a second), a counter, and a cost if missed: a hammer stun of 2 seconds at most, or a hit on the tank.
 
 | Tier | How it fights back |
 |---|---|
 | Rusted | Doesn't. A piñata. |
 | Used | Hops away when your hammer hovers |
-| Working | Runs for the door, blocks with an arm |
+| Working | Rushes the tank, blocks with an arm |
 | Premium | Shields, armor, zaps, hazards |
 | Boss | Phases, weak spots, goes for Bubbles' tank |
 
@@ -131,21 +131,21 @@ Every fight-back move has a warning (at least half a second), a counter, and a s
 | Bomb-bot | Lobs junk grenades | Smash them back |
 | Repair-bot | Fixes nearby bots | Take it out first |
 | Rock-thrower | Lobs junk at Bubbles' tank | Knock the rocks away |
-| Sponge-bot | Drinks the tank's water | Squeeze it out |
-| Vacuum-bot | Sucks coins from the pile, heads for the door | Catch it before it escapes |
+| Sponge-bot | Drinks the tank's water; a full drink is a hit | Smash it to squeeze the water back |
+| Glass-biter | Winds up and headbutts the tank | Smash it before the bonk |
 
-Mischief by room: knocks junk off the pile, eats molten metal in the mint machine, stamps its own face on coins (making them worthless), sneaks into the casino to gamble your coins.
+No bot goes after the coin pile, the mint machine or the casino: Bubbles' tank is the one thing to protect.
 
 - **Fling into the mint machine:** grab a bot and throw it in. It melts straight to metal at a lower yield than smashing.
 - **Taming:** beaten bots are repaired into helpers. Rusted bots are always available for basic helpers; rarer bots make better ones. Feed helpers better scrap to upgrade them.
 - **Hammer counters:** Thunder breaks shields, Sledgehammer cracks armor, Magnet pulls back runners, Net catches spring-bots.
 - Early helpers can't handle fighting bots, so your hands stay needed after automation.
 - **Scrap-eater (optional):** grows by eating junk; smash it early for a little or wait for a jackpot before it bursts.
-- **Pacing:** first rusted bot about 8 minutes in, thieves once the coin pile exists, fighters from phase 3, bosses from phase 4.
+- **Pacing:** first rusted bot about 8 minutes in, tank attackers in used junk orders, fighters from phase 3, bosses from phase 4.
 
 ## Defending Bubbles' tank
 
-Bubbles' current tank sits on a stand on the map, and bots go after it. Together with the coin pile and the stations, it gives the player a constant triage choice: what do I protect first?
+Bubbles' current tank sits on a stand on the map, and every bot goes after it. It is the one thing to protect. The choices are which bot to stop first, when to pay for repairs, and when it's safe to order more junk.
 
 - **Placement:** drag the tank to a new spot between fights. Near the action, his abilities and pep talk reach further but bots arrive sooner; in a corner it's safer but he helps less.
 - **Bubbles' abilities:** water spit (stuns bots in range), bubble shield (blocks one hit), fish-eye (spots shiny and waking bots), pep talk (nearby helpers work faster).
@@ -159,7 +159,7 @@ Bubbles' current tank sits on a stand on the map, and bots go after it. Together
 | City park lake | Pollute it and try to drain it |
 | The ocean | The Big Scrap tries to dam it off |
 
-When it breaks, nobody dies. Bubbles flops on the floor and you have about 5 seconds to drag him into the nearest water. Afterwards he's grumpy, his abilities are off for a minute, and the repair (or clean-up, for later tanks) costs cash. Small cracks mend slowly between fights.
+The tank takes 3 hits. Each one cracks it, and Bubbles panics a little more. Cracks don't mend on their own: fixing one costs cash. The third hit breaks the tank and the game is over. Nobody dies: Bubbles flops on the floor, furious with you.
 
 ## Bosses
 
@@ -206,7 +206,7 @@ The only place that takes fake coins. Every game is coin-operated and gives your
 
 | Cut | Why | Replaced by |
 |---|---|---|
-| Police heat and raids | Cops can't see inside the workshop, so it made no sense | Junkbot thieves and bosses |
+| Police heat and raids | Cops can't see inside the workshop, so it made no sense | Junkbots and bosses |
 | Casino suspicion | A second risk meter for little value | Nothing; dropped |
 | Dirty cash and laundering | Three currencies was too many | Coins only work at the casino |
 | Selling to fences | Merged into the casino | Hauling coins to the casino |
@@ -215,11 +215,14 @@ The only place that takes fake coins. Every game is coin-operated and gives your
 | Bubbles' bowl following the cursor | Replaced by a better idea | Tank defended on the map |
 | Separate furnace and stamp press, with a pour step | Too many hand-offs for a hand cursor | One mint machine that melts and stamps |
 | Stamp timing (Bad, Passable or Perfect coins) | Not fun in the Prototype 2 playtest (Dec 5, 2026) | Automatic stamping, with mint machine upgrades (speed, batch size, coins per batch) |
+| Coin thieves and machine raiders | Prototype 3 (Dec 5, 2026): one thing to protect is clearer | Every bot goes for Bubbles' tank |
+| Dragging Bubbles into nearby water when the tank breaks | Didn't make sense (Prototype 3, Dec 5, 2026) | 3 hits, then game over; repairs cost cash |
 
 ## Open questions
 
 - [ ] Can the tank be moved any time, or only between fights?
-- [ ] Is the broken-tank penalty right (grumpy Bubbles, abilities off for a minute, repair cost)?
+- [ ] What does game over cost: the whole run, back to the start of the current tank, or something else?
+- [ ] Bosses still go after coins and stations in phase 2; should they go for the tank only, like every other bot?
 - [ ] Story bosses only, or bounty bosses too?
 - [ ] Keep the scrap-eater?
 - [ ] 2D or 3D art for the angled top-down view? Depends on team and skills.
