@@ -12,8 +12,6 @@ const DOOR_HALF := 110.0
 const MACHINE := Vector2(500, 40)
 ## Where Bubbles' tank starts: the middle of the screen.
 const TANK := Vector2(-220, -20)
-## The water bucket, for rescuing Bubbles when his tank breaks.
-const BUCKET := Vector2(-520, 260)
 ## Doorway waypoints for bots walking between rooms (junkyard side, mint side).
 const DOOR_JUNK_SIDE := Vector2(60, 0)
 const DOOR_MINT_SIDE := Vector2(170, 0)

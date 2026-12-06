@@ -1,21 +1,21 @@
 extends "res://junk.gd"
 ## A junkbot: junk that woke up. It's smashed like any junk (same hits,
-## juice and scrap burst, but more scrap), and on top it has a job:
-## - THROWER walks into range of Bubbles' tank, winds up (the warning: a red
-##   arc shows where the rock will land), and throws a rock at it.
-## - THIEF drives to the coin pile, sucks up coins and runs for the exit.
-##   Smash it to spill the coins back.
-## - EATER climbs onto the mint machine and eats the scrap in the hopper.
+## juice and scrap burst, but more scrap), and on top it has a job. Every
+## bot goes for Bubbles' bowl, each in its own way:
+## - THROWER walks into range, winds up (the warning: a red arc shows where
+##   the rock will land) and throws a rock at the bowl.
+## - BITER runs up to the bowl, winds up with a red "!" and headbutts it.
+## - SPONGE latches onto the bowl and drinks. If it finishes a drink, that's
+##   a hit. Smash it first to squeeze the water back.
 
 signal threw(bot: Node2D, from: Vector2, to: Vector2)
-signal stole(bot: Node2D)
-signal ate(bot: Node2D)
-signal escaped(bot: Node2D)
+signal bit(bot: Node2D)
+signal drank(bot: Node2D)
 
 const Layout := preload("res://layout.gd")
 
-enum Kind { THROWER, THIEF, EATER }
-enum Job { WALK, WORK, LEAVE }
+enum Kind { THROWER, BITER, SPONGE }
+enum Job { WALK, WORK }
 
 @export var kind := Kind.THROWER
 @export var walk_speed := 150.0
@@ -23,24 +23,24 @@ enum Job { WALK, WORK, LEAVE }
 @export var windup_time := 0.9
 @export var throw_cooldown := 2.2
 @export var throw_range := 380.0
-## Thief: seconds per coin stolen, and how many it can carry.
-@export var steal_interval := 0.25
-@export var carry_capacity := 15
-## Eater: seconds per scrap eaten.
-@export var eat_interval := 0.5
+## Biter: seconds of wind-up before each headbutt (the warning), and the rest after.
+@export var bite_windup := 1.1
+@export var bite_cooldown := 2.5
+## Sponge: seconds to drink enough water to cost the bowl a hit.
+@export var drink_time := 4.0
 
-## Set by main each frame so bots know where things are.
+## Set by triage so bots know where the bowl is.
 static var tank: Node2D
-static var machine: Node2D
-static var coins_on_pile := 0
 
-var carried := 0
 var job := Job.WALK
+var drink := 0.0   # Sponge: 0 to 1 toward the next hit.
 var _path: Array[Vector2] = []
 var _work_timer := 0.0
 var _winding := false
 var _throw_target := Vector2.ZERO
 var _anim := 0.0
+var _lunge := 0.0   # Biter: 1 right after a headbutt, springs back to 0.
+var _spot := Vector2.ZERO   # Where it stands to work, relative to the tank.
 
 
 func is_bot() -> bool:
@@ -56,6 +56,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	super(delta)
 	_anim += delta
+	_lunge = maxf(_lunge - delta * 4.0, 0.0)
 	if not _on_floor or height > 0.0:
 		return
 	match job:
@@ -66,11 +67,11 @@ func _process(delta: float) -> void:
 				job = Job.WORK
 				_work_timer = 0.6
 		Job.WORK:
+			if kind != Kind.THROWER and tank and position.distance_to(tank.global_position + _spot) > 30.0:
+				job = Job.WALK   # The tank was moved: follow it.
+				_winding = false
+				return
 			_work(delta)
-		Job.LEAVE:
-			if _walk(delta, 0.85):
-				escaped.emit(self)
-				queue_free()
 
 
 ## Bots walk their own routes (through the doorway too), so they skip
@@ -87,10 +88,11 @@ func _plan_route() -> void:
 			if dir == Vector2.ZERO:
 				dir = Vector2.LEFT
 			_path = Layout.path(global_position, Layout.clamp_to_room(aim + dir * throw_range, 60.0))
-		Kind.THIEF:
-			_path = Layout.path(global_position, Layout.COIN_PILE + Vector2(-60, -20))
-		Kind.EATER:
-			_path = Layout.path(global_position, machine.global_position + Vector2(-70, 15))
+		Kind.BITER, Kind.SPONGE:
+			# Stand right beside the bowl, on whichever side it came from.
+			var side := -1.0 if global_position.x < tank.global_position.x else 1.0
+			_spot = Vector2(side * (95.0 if kind == Kind.BITER else 80.0), 25.0 if kind == Kind.BITER else -5.0)
+			_path = Layout.path(global_position, tank.global_position + _spot)
 
 
 ## Walks along the path. Returns true on arriving.
@@ -122,19 +124,33 @@ func _work(delta: float) -> void:
 				_winding = false
 				_work_timer = throw_cooldown
 				threw.emit(self, global_position + Vector2(0, -radius * 1.6), _throw_target)
-		Kind.THIEF:
-			if _work_timer <= 0.0:
-				_work_timer = steal_interval
-				if coins_on_pile > 0 and carried < carry_capacity:
-					carried += 1
-					stole.emit(self)
-				else:
-					job = Job.LEAVE
-					_path = Layout.path(global_position, Vector2(Layout.JUNKYARD.position.x + 10, randf_range(-200, 200)))
-		Kind.EATER:
-			if _work_timer <= 0.0:
-				_work_timer = eat_interval
-				ate.emit(self)
+		Kind.BITER:
+			if tank == null or tank.state != 0:
+				_winding = false
+				return
+			if not _winding and _work_timer <= 0.0:
+				_winding = true
+				_work_timer = bite_windup
+			elif _winding and _work_timer <= 0.0:
+				_winding = false
+				_work_timer = bite_cooldown
+				_lunge = 1.0
+				bit.emit(self)
+		Kind.SPONGE:
+			if tank == null or tank.state != 0:
+				return
+			drink += delta / drink_time
+			tank.drained = maxf(tank.drained, drink)
+			if drink >= 1.0:
+				drink = 0.0
+				tank.drained = 0.0
+				drank.emit(self)
+
+
+## Smashed: a sponge squeezes its water back into the bowl.
+func _exit_tree() -> void:
+	if kind == Kind.SPONGE and tank and is_instance_valid(tank):
+		tank.drained = 0.0
 
 
 func _draw() -> void:
@@ -145,9 +161,13 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 	var o := _body_offset + Vector2(0, -height)
-	if job == Job.WALK or job == Job.LEAVE:
+	if kind == Kind.BITER and tank:
+		var toward := (tank.global_position - global_position).normalized()
+		o += toward * (_lunge * 30.0 - (14.0 if _winding else 0.0))   # Lean back, then lunge.
+	if job == Job.WALK:
 		o.y -= absf(sin(_anim * 12.0)) * 6.0   # Waddle.
-	var sx := 1.0 + _squash * 0.6
+	var puff := 1.0 + drink * 0.35 if kind == Kind.SPONGE else 1.0   # Swells as it drinks.
+	var sx := (1.0 + _squash * 0.6) * puff
 	var sy := 1.0 - _squash
 	var r := radius * sx
 	var body_height := radius * 1.3 * sy
@@ -179,7 +199,7 @@ func _draw() -> void:
 	var look := Vector2.RIGHT
 	if not _path.is_empty():
 		look = (_path[0] - position).normalized()
-	elif kind == Kind.THROWER and tank:
+	elif tank:
 		look = (tank.global_position - global_position).normalized()
 	var eye_y := -body_height * 0.62
 	for side in [-1.0, 1.0]:
@@ -203,22 +223,27 @@ func _draw() -> void:
 				draw_string_outline(font, head + Vector2(-20, -24), "!", HORIZONTAL_ALIGNMENT_CENTER, 40, 48, 6, Color.BLACK)
 				draw_string(font, head + Vector2(-20, -24), "!", HORIZONTAL_ALIGNMENT_CENTER, 40, 48, Color(1, 0.25, 0.2))
 				_draw_arc_preview(to_local(_throw_target), k)
-		Kind.THIEF:
-			# Flashing siren on top, and a sack showing the coins it carries.
-			var on := fmod(_anim, 0.4) < 0.2
-			draw_circle(head + Vector2(0, -10), 10.0, Color(1, 0.9, 0.2) if on else Color(0.5, 0.4, 0.1))
-			if carried > 0:
-				var sack := o + Vector2(-r * 1.1, -body_height * 0.4)
-				draw_circle(sack, 12.0 + carried * 1.2, Color(0.65, 0.55, 0.35))
-				draw_string(font, sack + Vector2(-20, 8), str(carried), HORIZONTAL_ALIGNMENT_CENTER, 40, 20, Color.WHITE)
-		Kind.EATER:
-			# Big jaw. Chomps while eating.
-			var open := 0.5 + 0.5 * sin(_anim * 14.0) if job == Job.WORK else 0.2
-			var mouth := o + Vector2(0, -body_height * 0.25)
-			draw_rect(Rect2(mouth + Vector2(-r * 0.6, -4), Vector2(r * 1.2, 8 + open * 16.0)), Color(0.15, 0.05, 0.05))
-			for i in 4:
-				var x := -r * 0.5 + i * r * 0.33
-				draw_colored_polygon(PackedVector2Array([mouth + Vector2(x, -4), mouth + Vector2(x + 8, -4), mouth + Vector2(x + 4, 4)]), Color.WHITE)
+		Kind.BITER:
+			# A hard helmet and a grumpy brow. Winding up: red "!".
+			draw_set_transform(head, 0.0, Vector2(1.0, 0.45))
+			draw_circle(Vector2.ZERO, r * 1.05, Color(0.35, 0.35, 0.4))
+			draw_set_transform(Vector2.ZERO)
+			for side in [-1.0, 1.0]:
+				draw_line(o + Vector2(side * r * 0.62, -body_height * 0.85), o + Vector2(side * r * 0.15, -body_height * 0.75), Color(0.1, 0.1, 0.1), 4.0)
+			if _winding:
+				draw_string_outline(font, head + Vector2(-20, -24), "!", HORIZONTAL_ALIGNMENT_CENTER, 40, 48, 6, Color.BLACK)
+				draw_string(font, head + Vector2(-20, -24), "!", HORIZONTAL_ALIGNMENT_CENTER, 40, 48, Color(1, 0.25, 0.2))
+		Kind.SPONGE:
+			# Holes like a sponge, and a straw into the bowl while drinking.
+			for p in [Vector2(-0.5, 0.35), Vector2(0.45, 0.25), Vector2(-0.1, 0.15), Vector2(0.3, 0.5)]:
+				draw_circle(o + Vector2(p.x * r, -body_height * p.y), r * 0.1, color.darkened(0.35))
+			if job == Job.WORK and tank and tank.state == 0:
+				var straw_top := head + Vector2(0, -8)
+				var into := to_local(tank.bowl_point()) + Vector2(0, 10)
+				draw_line(straw_top, into, Color(1, 0.4, 0.5), 5.0)
+				# Drink meter: when it fills, the bowl takes a hit.
+				var k := drink
+				draw_arc(head + Vector2(0, -36), 18.0, -PI / 2.0, -PI / 2.0 + TAU * k, 24, Color(1, 0.3, 0.3) if k > 0.7 else Color(0.4, 0.75, 1.0), 6.0)
 
 
 ## Red dotted arc from the bot's hand to where the rock will land, plus a

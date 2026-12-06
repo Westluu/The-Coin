@@ -36,6 +36,20 @@ anchor_bottom = 1.0
 mouse_filter = 2
 color = Color(1, 0.1, 0.05, 0)
 
+[node name="Lose" type="Label" parent="UI"]
+visible = false
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 110.0
+offset_bottom = 290.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 44
+theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 14
+text = ""
+horizontal_alignment = 1
+
 [node name="Status" type="Label" parent="UI"]
 offset_left = 24.0
 offset_top = 16.0
@@ -59,4 +73,4 @@ theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(1, 1, 1, 0.75)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 5
-text = "Junkyard: click smash · fast swipe smash a path · drag sweep.   Mint room: hold to scoop with the net, let go over the hopper · tap the machine to melt early\nBubbles: drag the tank to move it (between waves) · when it breaks, drag Bubbles to the WATER bucket · smash rocks out of the air\nKeys: W call the next wave now   T move tank any time   D chute instead of net   V vacuum   H hit-stop   S squash   F flash/cracks   C shake   M sound"
+text = "Junkyard: click smash · fast swipe smash a path · drag sweep.   Mint room: hold to scoop with the net, let go over the hopper · tap the machine to melt early\nBubbles: every bot goes for his bowl · 3 hits and you lose · smash rocks out of the air · click FIX CRACK under the stand to pay for a repair · drag the tank between waves\nKeys: W call the next wave now   R restart after losing   T move tank any time   D chute instead of net   V vacuum   H hit-stop   S squash   F flash/cracks   C shake   M sound"

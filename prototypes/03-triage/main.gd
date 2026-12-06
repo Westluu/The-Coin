@@ -330,7 +330,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			print("Screen shake ", "on" if _camera.shake_enabled else "off")
 		KEY_V:
 			_toggle_vacuum()
-		KEY_W, KEY_T:
+		KEY_W, KEY_T, KEY_R:
 			triage.handle_key(event.keycode)
 		KEY_D:
 			direct_to_hopper = not direct_to_hopper
@@ -439,7 +439,7 @@ func _spawn_junk() -> void:
 	# Keep clear of Bubbles' tank and the water bucket, so they stay visible.
 	for attempt in 12:
 		junk.position = Vector2(randf_range(area.position.x, area.end.x - 150), randf_range(area.position.y, area.end.y))
-		if junk.position.distance_to(triage.tank.position) > 220.0 and junk.position.distance_to(Layout.BUCKET) > 180.0:
+		if junk.position.distance_to(triage.tank.position) > 220.0:
 			break
 	junk.broken.connect(_on_junk_broken)
 	junk.landed.connect(_on_junk_landed)
