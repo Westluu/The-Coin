@@ -5,9 +5,10 @@ extends Node
 ## Bots come in the junk you order. Each order drops a pile of junk with a
 ## few sleeping bots hidden in it. A few seconds after landing they twitch
 ## (the warning), wake up and go for Bubbles' bowl. Smash one while it's
-## still asleep for double scrap. The free trickle of junk (the rusted heap)
-## has rusted bots in it: slow, one hit to break, and they only tap for half
-## a heart. Orders bring the dangerous ones, so you choose when they come.
+## still asleep for double scrap. Nothing arrives unless you order it. The
+## rusted heap is free (it recharges) and has rusted bots: slow, one hit to
+## break, and they only tap for half a heart. Paid orders bring the
+## dangerous ones, so you choose when they come.
 ##
 ## The bowl has 3 hearts; at 0 it shatters and the game is over (R starts
 ## again). Cracks don't mend: click the sign under the stand to pay.
@@ -25,11 +26,13 @@ enum Drag { NONE, TANK }
 @export_group("Orders")
 ## Coins you start with, so you can try an order straight away.
 @export var starting_coins := 20
+## Seconds before the free rusted heap can be ordered again.
+@export var rusted_recharge := 20.0
 @export var used_cost := 10
 @export var premium_cost := 30
 ## Seconds after landing before a sleeping bot wakes (random in this range).
 @export var wake_delay := Vector2(4.0, 9.0)
-## Chance that a piece of the free trickle is a sleeping rusted bot.
+## With main's auto_trickle on: chance a piece of it is a sleeping rusted bot.
 @export var rusted_chance := 0.2
 
 @export_group("Repairs")
@@ -39,6 +42,7 @@ enum Drag { NONE, TANK }
 ## The orders you can place. Bots are picked from "bots", plus "extra" more
 ## chosen at random from the same list half the time.
 var ORDERS := {
+	"rusted": {"name": "Rusted heap", "junk": 4, "bots": [[Bot.Kind.RUSTED]], "extra": 1},
 	"used": {"name": "Used junk", "junk": 5, "bots": [[Bot.Kind.THROWER, Bot.Kind.BITER]], "extra": 1},
 	"premium": {"name": "Premium crate", "junk": 7, "bots": [[Bot.Kind.THROWER], [Bot.Kind.BITER], [Bot.Kind.SPONGE]], "extra": 1},
 }
@@ -60,6 +64,7 @@ var _said_wake := false
 var _had_awake := false
 var _lose_label: Label
 var _buttons := {}
+var _rusted_wait := 0.0
 
 const QUIPS := ["Don't drop me.", "Faster, minion.", "I deserve a bigger tank.", "Is that a coin? Mine.", "You missed a spot.", "Smash more. I'm watching."]
 const WORRIED_QUIPS := ["Fix my bowl. Now.", "I can see a CRACK.", "Is that a leak?", "Pay for the glass, minion."]
@@ -90,7 +95,7 @@ func setup(main: Node, layer: Node2D, machine: Node2D, sfx: Node, camera: Camera
 ## Order buttons, top right. Clicks on them never reach the hand.
 func _make_buttons(ui: Node) -> void:
 	var box := HBoxContainer.new()
-	box.position = Vector2(820, 80)
+	box.position = Vector2(480, 80)
 	box.add_theme_constant_override("separation", 12)
 	ui.add_child(box)
 	var key := 1
@@ -118,15 +123,23 @@ func can_move_tank() -> bool:
 
 
 func _cost(id: String) -> int:
-	return used_cost if id == "used" else premium_cost
+	match id:
+		"rusted": return 0
+		"used": return used_cost
+	return premium_cost
 
 
 func _process(_delta: float) -> void:
 	for id in _buttons:
 		var b: Button = _buttons[id][0]
-		b.text = "[%d] %s: %d" % [_buttons[id][1], ORDERS[id].name, _cost(id)]
-		b.disabled = lost or _main.coins_made < _cost(id)
+		if id == "rusted":
+			b.text = "[1] Rusted heap: " + ("FREE" if _rusted_wait <= 0.0 else "%ds" % ceili(_rusted_wait))
+			b.disabled = lost or _rusted_wait > 0.0
+		else:
+			b.text = "[%d] %s: %d" % [_buttons[id][1], ORDERS[id].name, _cost(id)]
+			b.disabled = lost or _main.coins_made < _cost(id)
 		b.visible = _main.views.in_junkyard()   # You order from the junkyard.
+	_rusted_wait = maxf(_rusted_wait - _delta, 0.0)
 	if lost:
 		return
 	var hand: Node2D = _main.get_node("Hand")
@@ -155,17 +168,23 @@ func order(id: String) -> void:
 		return
 	var info: Dictionary = ORDERS[id]
 	var cost := _cost(id)
-	if _main.coins_made < cost:
+	if id == "rusted":
+		if _rusted_wait > 0.0:
+			_sfx.play("clunk")
+			return
+		_rusted_wait = rusted_recharge
+	elif _main.coins_made < cost:
 		_sfx.play("clunk")
 		tank.say("Can't afford it. Mint more coins.", 1.8)
 		return
 	# Drop somewhere in the junkyard, not on top of Bubbles.
 	var drop := Vector2.ZERO
 	for attempt in 20:
-		drop = Vector2(randf_range(Layout.JUNKYARD.position.x + 200, Layout.JUNKYARD.end.x - 220), randf_range(-240, 240))
+		drop = Vector2(randf_range(Layout.JUNKYARD.position.x + 200, Layout.JUNKYARD.end.x - 220), randf_range(-140, 230))
 		if drop.distance_to(tank.position) > 330.0:
 			break
-	_main.take_coins(cost, drop)
+	if cost > 0:
+		_main.take_coins(cost, drop)
 	orders_placed += 1
 	var kinds: Array = []
 	for choice in info.bots:
@@ -298,12 +317,9 @@ func on_release(_point: Vector2) -> bool:
 
 func handle_key(keycode: int) -> void:
 	match keycode:
-		KEY_1:
+		KEY_1, KEY_2, KEY_3:
 			if _main.views.in_junkyard():
-				order("used")
-		KEY_2:
-			if _main.views.in_junkyard():
-				order("premium")
+				order(["rusted", "used", "premium"][keycode - KEY_1])
 		KEY_R:
 			if lost:
 				Engine.time_scale = 1.0

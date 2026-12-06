@@ -18,6 +18,9 @@ const Triage := preload("res://triage.gd")
 const Views := preload("res://views.gd")
 
 @export_group("Junk arrivals")
+## Prototype 1 and 2's endless junk. Off in Prototype 3: junk only comes
+## when you order it.
+@export var auto_trickle := false
 ## Seconds between new junk dropping in.
 @export var spawn_interval := 0.9
 ## No new junk drops in while this many are already in the yard.
@@ -130,7 +133,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	Junk.hand_position = _hand.global_position
 	_spawn_timer -= delta
-	if _spawn_timer <= 0.0:
+	if auto_trickle and _spawn_timer <= 0.0:
 		_spawn_timer = spawn_interval
 		if get_tree().get_nodes_in_group("junk").size() < max_junk:
 			_spawn_junk()
@@ -339,7 +342,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			views.toggle()
 		KEY_K:
 			views.knock_down_wall()
-		KEY_1, KEY_2, KEY_T, KEY_R:
+		KEY_1, KEY_2, KEY_3, KEY_T, KEY_R:
 			triage.handle_key(event.keycode)
 		KEY_D:
 			direct_to_hopper = not direct_to_hopper
@@ -443,7 +446,7 @@ func _spawn_junk() -> void:
 		spot = Vector2(randf_range(area.position.x, area.end.x - 150), randf_range(area.position.y, area.end.y))
 		if spot.distance_to(triage.tank.position) > 220.0:
 			break
-	if randf() < triage.rusted_chance:
+	if auto_trickle and randf() < triage.rusted_chance:
 		triage.spawn_rusted(spot)
 	else:
 		spawn_junk_at(spot)
