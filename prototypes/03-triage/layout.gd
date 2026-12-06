@@ -1,22 +1,22 @@
 extends RefCounted
 ## Where everything is. The junkyard is on the left, the mint room on the
 ## right, with a fence and a doorway between them. All rects are the inside
-## of the fences.
+## of the fences. Each room is one screen; the camera slides between them.
 
 const JUNKYARD := Rect2(-1100, -402, 1200, 828)
-const MINT := Rect2(124, -402, 600, 828)
+const MINT := Rect2(124, -402, 1200, 828)
 const FENCE := 24.0
 ## Half the height of the doorway between the rooms (centred on y = 0).
 const DOOR_HALF := 110.0
 ## Where the mint machine stands (its base, on the floor).
-const MACHINE := Vector2(500, 40)
+const MACHINE := Vector2(760, 40)
 ## Where Bubbles' tank starts: the middle of the screen.
 const TANK := Vector2(-220, -20)
 ## Doorway waypoints for bots walking between rooms (junkyard side, mint side).
 const DOOR_JUNK_SIDE := Vector2(60, 0)
 const DOOR_MINT_SIDE := Vector2(170, 0)
 ## Where coins pile up.
-const COIN_PILE := Vector2(560, 320)
+const COIN_PILE := Vector2(1080, 300)
 
 
 static func in_mint_room(point: Vector2) -> bool:

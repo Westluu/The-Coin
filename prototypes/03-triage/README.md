@@ -26,6 +26,10 @@ godot --path prototypes/03-triage
 
 Everything from Prototype 2 (smash, sweep, net, the mint machine), plus:
 
+- **Two screens:** the junkyard and the mint room are each a full screen. **Tab** or the arrow button at the bottom edge slides the camera across. The room you're not in is covered, and your hand stays in the room you're looking at. Scrap you sweep through the doorway waits for you on the mint side.
+- **Away from Bubbles:** in the mint room, a red alert on the left edge says when bots are after him (or one is about to wake), with his hearts once the bowl is cracked.
+- **You order from the junkyard:** the order buttons only show there.
+
 - **Bubbles' tank** sits in the middle of the junkyard. Bubbles swims around and comments on everything.
 - **The free trickle** of junk (the rusted heap) has **rusted bots** in it (about 1 piece in 5): brown with rust spots, slow, break in one hit, and tap the bowl for half a heart. Nothing is truly harmless.
 - **Orders** (buttons top right, or keys **1** and **2**): **Used junk** (10 coins) drops 5 junk with 1 or 2 bots hidden in it (throwers and biters). **Premium crate** (30 coins) drops 7 junk with 3 or 4 bots, one of each kind. You start with 20 coins.
@@ -40,7 +44,7 @@ Everything from Prototype 2 (smash, sweep, net, the mint machine), plus:
 
 ## Keys
 
-- **1** order used junk, **2** order a premium crate. **R** restart after losing. **T** let you move the tank any time (default: only while no bot is awake).
+- **Tab** switch between the junkyard and the mint room. **1** order used junk, **2** order a premium crate. **R** restart after losing. **T** let you move the tank any time (default: only while no bot is awake).
 - **D** chute instead of net, **V** robot vacuum, **H** hit-stop, **S** squash, **F** flash and cracks, **C** screen shake, **M** sound.
 
 ## Where to tune
@@ -48,4 +52,5 @@ Everything from Prototype 2 (smash, sweep, net, the mint machine), plus:
 - **Triage** node, created by main (or the top of `triage.gd`): starting coins, order prices, how long sleeping bots take to wake, how often the trickle has a rusted bot, repair cost. What's in each order is the `ORDERS` table.
 - `bot.gd` (top): walk speed, thrower and biter wind-up times (the warning), cooldowns, sponge drink time, the twitch warning before waking.
 - `tank.gd` (top): the bowl's health, in half-hearts.
-- `layout.gd`: where the tank, machine and coin pile are.
+- `layout.gd`: room sizes, and where the tank, machine and coin pile are.
+- `views.gd` (top): how fast the camera slides, and the zoom.

@@ -126,6 +126,7 @@ func _process(_delta: float) -> void:
 		var b: Button = _buttons[id][0]
 		b.text = "[%d] %s: %d" % [_buttons[id][1], ORDERS[id].name, _cost(id)]
 		b.disabled = lost or _main.coins_made < _cost(id)
+		b.visible = _main.views.in_junkyard()   # You order from the junkyard.
 	if lost:
 		return
 	var hand: Node2D = _main.get_node("Hand")
@@ -298,9 +299,11 @@ func on_release(_point: Vector2) -> bool:
 func handle_key(keycode: int) -> void:
 	match keycode:
 		KEY_1:
-			order("used")
+			if _main.views.in_junkyard():
+				order("used")
 		KEY_2:
-			order("premium")
+			if _main.views.in_junkyard():
+				order("premium")
 		KEY_R:
 			if lost:
 				Engine.time_scale = 1.0

@@ -15,6 +15,7 @@ const Layout := preload("res://layout.gd")
 const Machine := preload("res://machine.gd")
 const Coin := preload("res://coin.gd")
 const Triage := preload("res://triage.gd")
+const Views := preload("res://views.gd")
 
 @export_group("Junk arrivals")
 ## Seconds between new junk dropping in.
@@ -97,6 +98,7 @@ var direct_to_hopper := false
 var coins_made := 0
 var coin_value := 0.0
 var triage: Node
+var views: Node2D
 var _coins_on_pile := 0
 
 var _spawn_timer := 0.0
@@ -118,6 +120,9 @@ func _ready() -> void:
 	triage.name = "Triage"
 	add_child(triage)
 	triage.setup(self, _junk_layer, machine, _sfx, _camera)
+	views = Views.new()
+	add_child(views)
+	views.setup(self, _camera)
 	for i in 4:
 		_spawn_junk()
 
@@ -330,6 +335,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			print("Screen shake ", "on" if _camera.shake_enabled else "off")
 		KEY_V:
 			_toggle_vacuum()
+		KEY_TAB:
+			views.toggle()
 		KEY_1, KEY_2, KEY_T, KEY_R:
 			triage.handle_key(event.keycode)
 		KEY_D:

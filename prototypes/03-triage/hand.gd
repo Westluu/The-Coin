@@ -57,8 +57,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			released.emit(global_position)
 
 
+## The room the hand is allowed in (the one on screen). Empty = anywhere.
+static var bounds := Rect2()
+
+
 func _process(delta: float) -> void:
 	var target := get_global_mouse_position()
+	if bounds.has_area():
+		target = target.clamp(bounds.position, bounds.end)
 	if follow_lag <= 0.0:
 		global_position = target
 	else:
