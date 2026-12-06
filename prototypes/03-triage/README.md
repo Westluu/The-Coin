@@ -29,6 +29,7 @@ Everything from Prototype 2 (smash, sweep, net, the mint machine), plus:
 - **Two screens:** the junkyard and the mint room are each a full screen. **Tab** or the arrow button at the bottom edge slides the camera across. The room you're not in is covered, and your hand stays in the room you're looking at. Scrap you sweep through the doorway waits for you on the mint side.
 - **Away from Bubbles:** in the mint room, a red alert on the left edge says when bots are after him (or one is about to wake), with his hearts once the bowl is cracked.
 - **You order from the junkyard:** the order buttons only show there.
+- **K knocks down the wall:** a test of the mid-game upgrade that merges the rooms. The camera pulls back to show the whole workshop on one screen. Press K again to go back. (The fence is still drawn; only the view changes.)
 
 - **Bubbles' tank** sits in the middle of the junkyard. Bubbles swims around and comments on everything.
 - **The free trickle** of junk (the rusted heap) has **rusted bots** in it (about 1 piece in 5): brown with rust spots, slow, break in one hit, and tap the bowl for half a heart. Nothing is truly harmless.
@@ -44,7 +45,7 @@ Everything from Prototype 2 (smash, sweep, net, the mint machine), plus:
 
 ## Keys
 
-- **Tab** switch between the junkyard and the mint room. **1** order used junk, **2** order a premium crate. **R** restart after losing. **T** let you move the tank any time (default: only while no bot is awake).
+- **Tab** switch between the junkyard and the mint room. **K** knock down the wall (one screen for both rooms; again to undo). **1** order used junk, **2** order a premium crate. **R** restart after losing. **T** let you move the tank any time (default: only while no bot is awake).
 - **D** chute instead of net, **V** robot vacuum, **H** hit-stop, **S** squash, **F** flash and cracks, **C** screen shake, **M** sound.
 
 ## Where to tune

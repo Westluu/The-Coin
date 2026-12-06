@@ -6,6 +6,9 @@ extends Node2D
 ##
 ## While you're in the mint room, a red alert on the left edge tells you when
 ## something is going for Bubbles.
+##
+## K knocks the wall down (a test of the mid-game upgrade): the camera pulls
+## back to show both rooms on one screen, and the hand can go anywhere.
 
 const Layout := preload("res://layout.gd")
 const Hand := preload("res://hand.gd")
@@ -15,8 +18,11 @@ enum View { JUNKYARD, MINT }
 ## Seconds the camera takes to slide between rooms.
 @export var slide_time := 0.35
 @export var zoom := 0.78
+## Zoom once the wall is down, to fit both rooms.
+@export var merged_zoom := 0.52
 
 var view := View.JUNKYARD
+var merged := false
 var _main: Node
 var _camera: Camera2D
 var _cover := [0.0, 1.0]   # How covered each room is (0 = visible).
@@ -50,7 +56,26 @@ func setup(main: Node, camera: Camera2D) -> void:
 	_update_button()
 
 
+## The wall comes down: one screen for the whole workshop. Press again to undo.
+func knock_down_wall() -> void:
+	merged = not merged
+	var tween := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	if merged:
+		Hand.bounds = Layout.JUNKYARD.merge(Layout.MINT).grow(10.0)
+		tween.tween_property(_camera, "position", Layout.JUNKYARD.merge(Layout.MINT).get_center() + Vector2(0, -12), 0.6)
+		tween.tween_property(_camera, "zoom", Vector2(merged_zoom, merged_zoom), 0.6)
+		_camera.add_trauma(0.6)
+		_main._sfx.play("explode")
+	else:
+		Hand.bounds = _room(view).grow(10.0)
+		tween.tween_property(_camera, "position", _center(view), 0.4)
+		tween.tween_property(_camera, "zoom", Vector2(zoom, zoom), 0.4)
+	_update_button()
+
+
 func toggle() -> void:
+	if merged:
+		return
 	go_to(View.MINT if view == View.JUNKYARD else View.JUNKYARD)
 
 
@@ -65,7 +90,7 @@ func go_to(v: View) -> void:
 
 
 func in_junkyard() -> bool:
-	return view == View.JUNKYARD
+	return merged or view == View.JUNKYARD
 
 
 func _room(v: View) -> Rect2:
@@ -78,6 +103,7 @@ func _center(v: View) -> Vector2:
 
 
 func _update_button() -> void:
+	_go_button.visible = not merged
 	if view == View.JUNKYARD:
 		_go_button.text = "Mint room  ▶"
 		_go_button.position = Vector2(1280 - 190 - 16, 720 - 56 - 100)
@@ -88,13 +114,13 @@ func _update_button() -> void:
 
 func _process(delta: float) -> void:
 	for i in 2:
-		var target := 0.0 if i == view else 1.0
+		var target := 0.0 if merged or i == view else 1.0
 		_cover[i] = move_toward(_cover[i], target, delta / slide_time)
 	queue_redraw()
 	# Alert while away from Bubbles.
 	_alert_time += delta
 	var text := ""
-	if view == View.MINT:
+	if view == View.MINT and not merged:
 		var triage: Node = _main.triage
 		var awake: int = triage.awake_bots().size()
 		var waking := get_tree().get_nodes_in_group("bots").filter(func(b): return b.asleep and b._on_floor and b.wake_in < b.twitch_time).size()
