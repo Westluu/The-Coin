@@ -1,7 +1,7 @@
 extends RefCounted
 ## Where everything is. The junkyard is on the left, the mint room on the
 ## right, with a fence and a doorway between them. All rects are the inside
-## of the fences. Each room is one screen; the camera slides between them.
+## of the fences. The camera shows the junkyard and follows the hand into the mint room.
 
 const JUNKYARD := Rect2(-1100, -402, 1200, 828)
 const MINT := Rect2(124, -402, 1200, 828)

@@ -26,10 +26,9 @@ godot --path prototypes/03-triage
 
 Everything from Prototype 2 (smash, sweep, net, the mint machine), plus:
 
-- **Two screens:** the junkyard and the mint room are each a full screen. **Tab** or the arrow button at the bottom edge slides the camera across. The room you're not in is covered, and your hand stays in the room you're looking at. Scrap you sweep through the doorway waits for you on the mint side.
-- **Away from Bubbles:** in the mint room, a red alert on the left edge says when bots are after him (or one is about to wake), with his hearts once the bowl is cracked.
-- **You order from the junkyard:** the order buttons only show there.
-- **K knocks down the wall:** a test of the mid-game upgrade that merges the rooms. The camera pulls back to show the whole workshop on one screen. Press K again to go back. (The fence is still drawn; only the view changes.)
+- **The camera stays on the junkyard.** Move the hand through the doorway and a little way into the mint room, and the camera glides over; go back into the junkyard and it glides back. No separate screens.
+- **Away from Bubbles:** when he's off screen, a red alert on the left edge says when bots are after him (or one is about to wake), with his hearts once the bowl is cracked.
+- **You order from the junkyard:** the order buttons only show while the camera is on it.
 
 - **Bubbles' tank** sits in the middle of the junkyard. Bubbles swims around and comments on everything.
 - **Nothing arrives unless you order it** (the endless junk from Prototypes 1 and 2 is off: `auto_trickle` in main). You start with a small pile of plain junk.
@@ -46,7 +45,7 @@ Everything from Prototype 2 (smash, sweep, net, the mint machine), plus:
 
 ## Keys
 
-- **Tab** switch between the junkyard and the mint room. **K** knock down the wall (one screen for both rooms; again to undo). **1** rusted heap, **2** used junk, **3** premium crate. **R** restart after losing. **T** let you move the tank any time (default: only while no bot is awake).
+- **1** rusted heap, **2** used junk, **3** premium crate. **R** restart after losing. **T** let you move the tank any time (default: only while no bot is awake).
 - **D** chute instead of net, **V** robot vacuum, **H** hit-stop, **S** squash, **F** flash and cracks, **C** screen shake, **M** sound.
 
 ## Where to tune
@@ -55,4 +54,4 @@ Everything from Prototype 2 (smash, sweep, net, the mint machine), plus:
 - `bot.gd` (top): walk speed, thrower and biter wind-up times (the warning), cooldowns, sponge drink time, the twitch warning before waking.
 - `tank.gd` (top): the bowl's health, in half-hearts.
 - `layout.gd`: room sizes, and where the tank, machine and coin pile are.
-- `views.gd` (top): how fast the camera slides, and the zoom.
+- `views.gd` (top): the camera's zoom, how far into a room the hand has to go before the camera moves over, and how fast it glides.

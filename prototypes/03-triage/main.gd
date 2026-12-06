@@ -338,10 +338,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			print("Screen shake ", "on" if _camera.shake_enabled else "off")
 		KEY_V:
 			_toggle_vacuum()
-		KEY_TAB:
-			views.toggle()
-		KEY_K:
-			views.knock_down_wall()
 		KEY_1, KEY_2, KEY_3, KEY_T, KEY_R:
 			triage.handle_key(event.keycode)
 		KEY_D:
