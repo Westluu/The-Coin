@@ -99,7 +99,7 @@ Ordering junk (cash):
 
 | Order | Price | Contents |
 |---|---|---|
-| Rusted heap | Free, slow trickle | Mostly tin, harmless bots. A safety net so nobody gets stuck. |
+| Rusted heap | Free, slow trickle | Mostly tin, and rusted bots: slow, weak, half-heart taps. A safety net so nobody gets stuck. |
 | Used junk | Cheap | Copper, wandering bots |
 | Working junk | Mid | Silver, bots that rush the tank |
 | Premium crate | Pricey | Gold and platinum, bots that fight back |
@@ -115,7 +115,7 @@ Every fight-back move has a warning (at least half a second), a counter, and a c
 
 | Tier | How it fights back |
 |---|---|
-| Rusted | Doesn't. A piñata. |
+| Rusted | Barely: slow, breaks in one hit, taps the tank for half a heart |
 | Used | Hops away when your hammer hovers |
 | Working | Rushes the tank, blocks with an arm |
 | Premium | Shields, armor, zaps, hazards |
@@ -159,7 +159,7 @@ Bubbles' current tank sits on a stand on the map, and every bot goes after it. I
 | City park lake | Pollute it and try to drain it |
 | The ocean | The Big Scrap tries to dam it off |
 
-The tank takes 3 hits. Each one cracks it, and Bubbles panics a little more. Cracks don't mend on their own: fixing one costs cash. The third hit breaks the tank and the game is over. Nobody dies: Bubbles flops on the floor, furious with you.
+The tank has 3 hearts. Most attacks cost a heart; a rusted bot's tap costs half a heart. Every hit cracks it, and Bubbles panics a little more. Cracks don't mend on their own: fixing a heart costs cash. At 0 hearts the tank breaks and the game is over. Nobody dies: Bubbles flops on the floor, furious with you.
 
 ## Bosses
 
@@ -216,7 +216,7 @@ The only place that takes fake coins. Every game is coin-operated and gives your
 | Separate furnace and stamp press, with a pour step | Too many hand-offs for a hand cursor | One mint machine that melts and stamps |
 | Stamp timing (Bad, Passable or Perfect coins) | Not fun in the Prototype 2 playtest (Dec 5, 2026) | Automatic stamping, with mint machine upgrades (speed, batch size, coins per batch) |
 | Coin thieves and machine raiders | Prototype 3 (Dec 5, 2026): one thing to protect is clearer | Every bot goes for Bubbles' tank |
-| Dragging Bubbles into nearby water when the tank breaks | Didn't make sense (Prototype 3, Dec 5, 2026) | 3 hits, then game over; repairs cost cash |
+| Dragging Bubbles into nearby water when the tank breaks | Didn't make sense (Prototype 3, Dec 5, 2026) | 3 hearts, then game over; repairs cost cash |
 
 ## Open questions
 

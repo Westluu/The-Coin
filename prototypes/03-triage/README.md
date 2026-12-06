@@ -12,7 +12,7 @@ Decisions so far:
 - **The tank starts in the middle** of the screen.
 - **It can be moved only while no bot is awake** (T switches to "any time", to compare).
 - **Every bot goes for Bubbles' bowl,** each in its own way. The coin pile and the machine are not targets (changed after the first look: protecting three things was dropped).
-- **The bowl takes 3 hits.** The third shatters it and the game is over. There's no rescue (the water bucket was dropped: it didn't make sense).
+- **The bowl has 3 hearts.** Most attacks cost a heart; a rusted bot's tap costs half. At 0 it shatters and the game is over. There's no rescue (the water bucket was dropped: it didn't make sense).
 - **Cracks don't mend on their own.** You pay to fix one. Coins stand in for cash until there's a casino.
 - **Bots come in the junk you order,** not in timed waves. They arrive asleep, so you choose when the danger comes.
 
@@ -27,14 +27,14 @@ godot --path prototypes/03-triage
 Everything from Prototype 2 (smash, sweep, net, the mint machine), plus:
 
 - **Bubbles' tank** sits in the middle of the junkyard. Bubbles swims around and comments on everything.
-- **The free trickle** of junk (the rusted heap) never has bots.
+- **The free trickle** of junk (the rusted heap) has **rusted bots** in it (about 1 piece in 5): brown with rust spots, slow, break in one hit, and tap the bowl for half a heart. Nothing is truly harmless.
 - **Orders** (buttons top right, or keys **1** and **2**): **Used junk** (10 coins) drops 5 junk with 1 or 2 bots hidden in it (throwers and biters). **Premium crate** (30 coins) drops 7 junk with 3 or 4 bots, one of each kind. You start with 20 coins.
 - **Sleeping bots** look like junk with a slight tint and twitch now and then. 4 to 9 seconds after landing they shake hard under a red **!** for about a second, then wake and go for Bubbles. Smash one while it's asleep for double scrap ("CAUGHT NAPPING!").
 - **Rock-thrower** (orange): walks into range of the tank, raises its arm with a red **!**, and a red dotted arc shows where the rock will land. Smash the rock out of the air (aim the hand's shadow at the rock's shadow), or smash the bot first. Each hit cracks the bowl.
 - **Glass-biter** (red, helmet): runs up beside the bowl, leans back with a red **!** for about a second, then headbutts the glass. Smash it before the bonk.
 - **Sponge-bot** (yellow, premium crates only): latches onto the bowl with a straw and drinks. The water drops and a meter fills; when it's full, that's a hit, and it starts again. Smash it to squeeze the water back.
-- **The bowl takes 3 hits** (the dots above it). Each hit cracks it and Bubbles panics more. The third shatters it: Bubbles flops on the floor yelling, everything stops, GAME OVER, and **R** starts again. Nobody dies.
-- **FIX CRACK:** once the bowl is cracked, a sign appears under the stand. Click it to pay 25 coins for one crack, any time, even mid-fight.
+- **The bowl has 3 hearts** (the dots above it; a half heart is half a dot). Each hit cracks it and Bubbles panics more. At 0 it shatters: Bubbles flops on the floor yelling, everything stops, GAME OVER, and **R** starts again. Nobody dies.
+- **FIX CRACK:** once the bowl is cracked, a sign appears under the stand. Click it to pay 25 coins to fix a whole heart, any time, even mid-fight.
 - **While no bot is awake** you can drag the tank somewhere else.
 - Explosive junk near the tank cracks it too.
 
@@ -45,7 +45,7 @@ Everything from Prototype 2 (smash, sweep, net, the mint machine), plus:
 
 ## Where to tune
 
-- **Triage** node, created by main (or the top of `triage.gd`): starting coins, order prices, how long sleeping bots take to wake, repair cost. What's in each order is the `ORDERS` table.
+- **Triage** node, created by main (or the top of `triage.gd`): starting coins, order prices, how long sleeping bots take to wake, how often the trickle has a rusted bot, repair cost. What's in each order is the `ORDERS` table.
 - `bot.gd` (top): walk speed, thrower and biter wind-up times (the warning), cooldowns, sponge drink time, the twitch warning before waking.
-- `tank.gd` (top): hits the bowl can take.
+- `tank.gd` (top): the bowl's health, in half-hearts.
 - `layout.gd`: where the tank, machine and coin pile are.

@@ -6,10 +6,11 @@ extends Node
 ## few sleeping bots hidden in it. A few seconds after landing they twitch
 ## (the warning), wake up and go for Bubbles' bowl. Smash one while it's
 ## still asleep for double scrap. The free trickle of junk (the rusted heap)
-## never has bots, so you choose when the danger comes.
+## has rusted bots in it: slow, one hit to break, and they only tap for half
+## a heart. Orders bring the dangerous ones, so you choose when they come.
 ##
-## The bowl takes 3 hits; the third shatters it and the game is over (R
-## starts again). Cracks don't mend: click the sign under the stand to pay.
+## The bowl has 3 hearts; at 0 it shatters and the game is over (R starts
+## again). Cracks don't mend: click the sign under the stand to pay.
 ##
 ## Keys: 1 and 2 order junk. T lets you move the tank any time (by default
 ## only while no bot is awake). R restarts after losing.
@@ -28,6 +29,8 @@ enum Drag { NONE, TANK }
 @export var premium_cost := 30
 ## Seconds after landing before a sleeping bot wakes (random in this range).
 @export var wake_delay := Vector2(4.0, 9.0)
+## Chance that a piece of the free trickle is a sleeping rusted bot.
+@export var rusted_chance := 0.2
 
 @export_group("Repairs")
 ## Coins per crack fixed (standing in for cash until there's a casino).
@@ -132,7 +135,7 @@ func _process(_delta: float) -> void:
 		p.x = minf(p.x, Layout.JUNKYARD.end.x - 90.0)
 		tank.position = Layout.clamp_to_room(p, 70.0)
 	# All the bots from orders dealt with: a little cheer.
-	var bots := get_tree().get_nodes_in_group("bots")
+	var bots := get_tree().get_nodes_in_group("bots").filter(func(b): return b.from_order)
 	if not bots.is_empty():
 		_had_awake = true
 	elif _had_awake:
@@ -181,12 +184,22 @@ func order(id: String) -> void:
 		bot.position = spots.pop_back()
 		bot.drop_height = randf_range(400, 900)
 		bot.asleep = true
+		bot.from_order = true
 		bot.wake_in = randf_range(wake_delay.x, wake_delay.y)
 	_main._spawn_fx(drop + Vector2(0, -260)).add_text(info.name.to_upper() + "!", Color(1, 0.85, 0.4), 40, 1.2)
 	_sfx.play("rumble")
 	_camera.add_trauma(0.3)
 	if randf() < 0.6:
 		tank.say(ORDER_LINES.pick_random(), 2.0)
+
+
+## A sleeping rusted bot, from the free trickle of junk.
+func spawn_rusted(spot: Vector2) -> Node2D:
+	var bot := _spawn_bot(Bot.Kind.RUSTED)
+	bot.position = spot
+	bot.asleep = true
+	bot.wake_in = randf_range(wake_delay.x, wake_delay.y)
+	return bot
 
 
 func _spawn_bot(kind: int) -> Node2D:
@@ -203,6 +216,16 @@ func _spawn_bot(kind: int) -> Node2D:
 			bot.color = Color(0.85, 0.3, 0.35)
 			bot.max_health = 4
 			bot.walk_speed = 170.0
+		Bot.Kind.RUSTED:
+			bot.color = Color(0.7, 0.5, 0.35)
+			bot.radius = 32.0
+			bot.max_health = 1
+			bot.scrap_count = 18
+			bot.chunk_count = 2
+			bot.walk_speed = 55.0
+			bot.bite_windup = 0.8
+			bot.bite_cooldown = 3.0
+			bot.bite_damage = 1
 		Bot.Kind.SPONGE:
 			bot.color = Color(0.95, 0.85, 0.35)
 			bot.max_health = 2
@@ -325,15 +348,16 @@ func on_explosion(point: Vector2, radius: float) -> void:
 
 
 ## Every kind of attack costs the bowl one hit.
-func _hit_tank() -> void:
+## Damage in half-hearts: 2 = a whole heart, 1 = a rusted bot's tap.
+func _hit_tank(halves := 2) -> void:
 	if tank.state != Tank.State.OK:
 		return
-	tank.hit()
+	tank.hit(halves)
 	_camera.add_trauma(0.4)
 	_main._spawn_fx(tank.bowl_point()).add_sparks(10, 500.0, Color(0.7, 0.9, 1.0))
 	if tank.state == Tank.State.OK:
 		_sfx.play("crack")
-		tank.say((LAST_HIT_LINES if tank.health == 1 else HIT_LINES).pick_random(), 1.8)
+		tank.say((LAST_HIT_LINES if tank.health <= 2 else HIT_LINES).pick_random(), 1.8)
 
 
 func _on_tank_broke() -> void:
@@ -369,9 +393,10 @@ func _buy_repair() -> void:
 
 
 func _on_bot_bit(bot: Node2D) -> void:
-	_sfx.play("clang", 0.6)
-	_main._spawn_fx(tank.bowl_point() + (bot.global_position - tank.global_position).normalized() * 50.0).add_text("BONK!", Color(1, 0.5, 0.4), 30, 0.6)
-	_hit_tank()
+	var big: bool = bot.bite_damage >= 2
+	_sfx.play("clang", 0.6 if big else 1.3)
+	_main._spawn_fx(tank.bowl_point() + (bot.global_position - tank.global_position).normalized() * 50.0).add_text("BONK!" if big else "tap", Color(1, 0.5, 0.4), 30 if big else 22, 0.6)
+	_hit_tank(bot.bite_damage)
 
 
 func _on_bot_drank(_bot: Node2D) -> void:
@@ -403,7 +428,7 @@ func status_text() -> String:
 	var bots := get_tree().get_nodes_in_group("bots")
 	var awake := awake_bots().size()
 	var line := "Orders: %d   Bots awake: %d, asleep: %d" % [orders_placed, awake, bots.size() - awake]
-	line += "   ·   Bowl: %d/%d hits left" % [tank.health, tank.max_health]
+	line += "   ·   Bowl: %s/%d hearts" % [tank.hearts_text(), tank.max_health / 2]
 	if tank.can_repair():
 		line += " (fix: %d)" % repair_cost
 	return line

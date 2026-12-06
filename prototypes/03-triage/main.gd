@@ -434,7 +434,10 @@ func _spawn_junk() -> void:
 		spot = Vector2(randf_range(area.position.x, area.end.x - 150), randf_range(area.position.y, area.end.y))
 		if spot.distance_to(triage.tank.position) > 220.0:
 			break
-	spawn_junk_at(spot)
+	if randf() < triage.rusted_chance:
+		triage.spawn_rusted(spot)
+	else:
+		spawn_junk_at(spot)
 
 
 ## One random piece of junk dropping in at a spot (also used by junk orders).

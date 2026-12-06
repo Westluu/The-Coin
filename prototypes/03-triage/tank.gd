@@ -1,7 +1,8 @@
 extends Node2D
 ## Bubbles' fishbowl on its stand, and Bubbles himself.
-## The bowl takes 3 hits. Each hit cracks it; the third shatters it and you
-## lose: Bubbles flops on the floor yelling at you. Cracks don't mend on
+## The bowl has 3 hearts. Most attacks cost a heart, a rusted bot's tap costs
+## half. Every hit cracks it; at 0 it shatters and the game is over: Bubbles
+## flops on the floor yelling at you. Cracks don't mend on
 ## their own: pay to fix one with the sign under the stand (costs coins
 ## here, standing in for cash until there's a casino).
 
@@ -9,10 +10,11 @@ signal broke
 
 enum State { OK, BROKEN }
 
-@export var max_health := 3
+## Health is counted in half-hearts: 6 = 3 hearts.
+@export var max_health := 6
 @export var bowl_radius := 62.0
 
-var health := 3
+var health := 6
 var state := State.OK
 ## 0 to 1: how far a sponge-bot has drunk toward its next hit. Lowers the water.
 var drained := 0.0
@@ -60,10 +62,11 @@ func say(text: String, seconds := 2.5) -> void:
 	_speech_left = seconds
 
 
-func hit() -> void:
+## Damage in half-hearts: 2 = a whole heart.
+func hit(halves := 2) -> void:
 	if state != State.OK:
 		return
-	health -= 1
+	health -= halves
 	_hit_flash = 1.0
 	if health <= 0:
 		_break()
@@ -71,7 +74,7 @@ func hit() -> void:
 
 func repair_crack() -> void:
 	if can_repair():
-		health += 1
+		health = mini(health + 2, max_health)   # A repair fixes a whole heart.
 		_hit_flash = 0.0
 
 
@@ -100,6 +103,18 @@ func _process(delta: float) -> void:
 			_flop_vel = Vector2(randf_range(-40, 40), randf_range(-20, 20))
 		_fish_position = _fish_position.clamp(Vector2(-120, -20), Vector2(120, 80))
 	queue_redraw()
+
+
+func _half_dot(at: Vector2, r: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in 13:
+		pts.append(at + Vector2.from_angle(PI / 2.0 + PI * i / 12.0) * r)
+	return pts
+
+
+## Hearts left, for text: 2.5 and so on.
+func hearts_text() -> String:
+	return str(health / 2) + (".5" if health % 2 == 1 else "")
 
 
 func _make_crack() -> PackedVector2Array:
@@ -141,17 +156,23 @@ func _draw() -> void:
 				pts.append(c + Vector2.from_angle(lerpf(a0, PI - a0, i / 24.0)) * r)
 			draw_colored_polygon(pts, water)
 		# Bubbles swims faster and panics as the bowl gets worse.
-		var speed := 1.3 + (max_health - health) * 0.9
+		var speed := 1.3 + (max_health - health) * 0.45
 		var swim_y := minf(cos(_time * 0.9) * 8.0, surface_y - BOWL_CENTER.y + 14.0)
 		_draw_fish(BOWL_CENTER + Vector2(sin(_time * speed) * 22.0, swim_y), sin(_time * speed + 1.5) > 0.0, 1.0)
 		draw_arc(BOWL_CENTER, bowl_radius, 0.0, TAU, 48, Color(0.85, 0.95, 1.0, 0.8), 4.0)
 		draw_arc(BOWL_CENTER, bowl_radius * 0.8, -2.4, -1.6, 12, Color(1, 1, 1, 0.6), 4.0)
-		for i in max_health - health:
+		for i in clampi(max_health - health, 0, max_health):
 			draw_polyline(_cracks[i], Color(1, 1, 1, 0.9), 3.0)
-		# Hits left, as little hearts of glass above the bowl.
-		for i in max_health:
-			var pip := Color(0.6, 0.9, 1.0) if i < health else Color(0.3, 0.3, 0.35, 0.6)
-			draw_circle(BOWL_CENTER + Vector2((i - (max_health - 1) / 2.0) * 26.0, -bowl_radius - 18.0), 9.0, pip)
+		# Hearts left, as little glass dots above the bowl; a half heart is half a dot.
+		var hearts := max_health / 2
+		for i in hearts:
+			var at := BOWL_CENTER + Vector2((i - (hearts - 1) / 2.0) * 26.0, -bowl_radius - 18.0)
+			draw_circle(at, 9.0, Color(0.3, 0.3, 0.35, 0.6))
+			var filled := clampi(health - i * 2, 0, 2)
+			if filled == 2:
+				draw_circle(at, 9.0, Color(0.6, 0.9, 1.0))
+			elif filled == 1:
+				draw_colored_polygon(_half_dot(at, 9.0), Color(0.6, 0.9, 1.0))
 		# Repair sign, once there's a crack.
 		if can_repair():
 			var pulse := 0.85 + 0.15 * sin(_time * 5.0)

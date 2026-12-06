@@ -5,6 +5,8 @@ extends "res://junk.gd"
 ## - THROWER walks into range, winds up (the warning: a red arc shows where
 ##   the rock will land) and throws a rock at the bowl.
 ## - BITER runs up to the bowl, winds up with a red "!" and headbutts it.
+## - RUSTED is slow, breaks in one hit and only taps the bowl for half a
+##   heart. It comes in the free trickle of junk, so it's always around.
 ## - SPONGE latches onto the bowl and drinks. If it finishes a drink, that's
 ##   a hit. Smash it first to squeeze the water back.
 ## Bots from junk orders arrive asleep, looking like junk. They twitch now
@@ -18,7 +20,7 @@ signal woke(bot: Node2D)
 
 const Layout := preload("res://layout.gd")
 
-enum Kind { THROWER, BITER, SPONGE }
+enum Kind { THROWER, BITER, SPONGE, RUSTED }
 enum Job { WALK, WORK }
 
 @export var kind := Kind.THROWER
@@ -30,6 +32,8 @@ enum Job { WALK, WORK }
 ## Biter: seconds of wind-up before each headbutt (the warning), and the rest after.
 @export var bite_windup := 1.1
 @export var bite_cooldown := 2.5
+## Biter and rusted: damage per hit, in half-hearts (2 = a whole heart).
+@export var bite_damage := 2
 ## Sponge: seconds to drink enough water to cost the bowl a hit.
 @export var drink_time := 4.0
 ## Seconds of hard shaking before a sleeping bot wakes. This is the warning.
@@ -42,6 +46,7 @@ var job := Job.WALK
 var asleep := false
 var wake_in := 0.0   # Seconds until it wakes, counted once it has landed.
 var napped := false  # Smashed while asleep.
+var from_order := false
 var drink := 0.0   # Sponge: 0 to 1 toward the next hit.
 var _path: Array[Vector2] = []
 var _work_timer := 0.0
@@ -111,10 +116,12 @@ func _plan_route() -> void:
 			if dir == Vector2.ZERO:
 				dir = Vector2.LEFT
 			_path = Layout.path(global_position, Layout.clamp_to_room(aim + dir * throw_range, 60.0))
-		Kind.BITER, Kind.SPONGE:
+		Kind.BITER, Kind.SPONGE, Kind.RUSTED:
 			# Stand right beside the bowl, on whichever side it came from.
 			var side := -1.0 if global_position.x < tank.global_position.x else 1.0
-			_spot = Vector2(side * (95.0 if kind == Kind.BITER else 80.0), 25.0 if kind == Kind.BITER else -5.0)
+			_spot = Vector2(side * (80.0 if kind == Kind.SPONGE else 95.0), -5.0 if kind == Kind.SPONGE else 25.0)
+			if kind == Kind.RUSTED:
+				_spot += Vector2(0, randf_range(-40, 40))   # Several can crowd round.
 			_path = Layout.path(global_position, tank.global_position + _spot)
 
 
@@ -147,7 +154,7 @@ func _work(delta: float) -> void:
 				_winding = false
 				_work_timer = throw_cooldown
 				threw.emit(self, global_position + Vector2(0, -radius * 1.6), _throw_target)
-		Kind.BITER:
+		Kind.BITER, Kind.RUSTED:
 			if tank == null or tank.state != 0:
 				_winding = false
 				return
@@ -187,7 +194,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 	var o := _body_offset + Vector2(0, -height)
-	if kind == Kind.BITER and tank:
+	if (kind == Kind.BITER or kind == Kind.RUSTED) and tank:
 		var toward := (tank.global_position - global_position).normalized()
 		o += toward * (_lunge * 30.0 - (14.0 if _winding else 0.0))   # Lean back, then lunge.
 	if job == Job.WALK:
@@ -259,6 +266,15 @@ func _draw() -> void:
 			if _winding:
 				draw_string_outline(font, head + Vector2(-20, -24), "!", HORIZONTAL_ALIGNMENT_CENTER, 40, 48, 6, Color.BLACK)
 				draw_string(font, head + Vector2(-20, -24), "!", HORIZONTAL_ALIGNMENT_CENTER, 40, 48, Color(1, 0.25, 0.2))
+		Kind.RUSTED:
+			# Rust spots and a bent antenna. Winding up: a small "!".
+			for p in [Vector2(-0.45, 0.3), Vector2(0.4, 0.55), Vector2(0.1, 0.2)]:
+				draw_circle(o + Vector2(p.x * r, -body_height * p.y), r * 0.14, Color(0.55, 0.3, 0.15))
+			draw_line(head, head + Vector2(6, -16), Color(0.3, 0.3, 0.3), 3.0)
+			draw_line(head + Vector2(6, -16), head + Vector2(16, -20), Color(0.3, 0.3, 0.3), 3.0)
+			if _winding:
+				draw_string_outline(font, head + Vector2(-15, -20), "!", HORIZONTAL_ALIGNMENT_CENTER, 30, 34, 5, Color.BLACK)
+				draw_string(font, head + Vector2(-15, -20), "!", HORIZONTAL_ALIGNMENT_CENTER, 30, 34, Color(1, 0.6, 0.2))
 		Kind.SPONGE:
 			# Holes like a sponge, and a straw into the bowl while drinking.
 			for p in [Vector2(-0.5, 0.35), Vector2(0.45, 0.25), Vector2(-0.1, 0.15), Vector2(0.3, 0.5)]:
