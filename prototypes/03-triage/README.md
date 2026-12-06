@@ -32,8 +32,9 @@ Everything from Prototype 2 (smash, sweep, net, the mint machine), plus:
 - **K knocks down the wall:** a test of the mid-game upgrade that merges the rooms. The camera pulls back to show the whole workshop on one screen. Press K again to go back. (The fence is still drawn; only the view changes.)
 
 - **Bubbles' tank** sits in the middle of the junkyard. Bubbles swims around and comments on everything.
-- **The free trickle** of junk (the rusted heap) has **rusted bots** in it (about 1 piece in 5): brown with rust spots, slow, break in one hit, and tap the bowl for half a heart. Nothing is truly harmless.
-- **Orders** (buttons top right, or keys **1** and **2**): **Used junk** (10 coins) drops 5 junk with 1 or 2 bots hidden in it (throwers and biters). **Premium crate** (30 coins) drops 7 junk with 3 or 4 bots, one of each kind. You start with 20 coins.
+- **Nothing arrives unless you order it** (the endless junk from Prototypes 1 and 2 is off: `auto_trickle` in main). You start with a small pile of plain junk.
+- **Rusted heap** (free, recharges every 20 seconds, key **1**): 4 junk with 1 or 2 **rusted bots**: brown with rust spots, slow, break in one hit, and tap the bowl for half a heart. Nothing is truly harmless.
+- **Paid orders** (buttons at the top, or keys **2** and **3**): **Used junk** (10 coins) drops 5 junk with 1 or 2 bots hidden in it (throwers and biters). **Premium crate** (30 coins) drops 7 junk with 3 or 4 bots, one of each kind. You start with 20 coins.
 - **Sleeping bots** look like junk with a slight tint and twitch now and then. 4 to 9 seconds after landing they shake hard under a red **!** for about a second, then wake and go for Bubbles. Smash one while it's asleep for double scrap ("CAUGHT NAPPING!").
 - **Rock-thrower** (orange): walks into range of the tank, raises its arm with a red **!**, and a red dotted arc shows where the rock will land. Smash the rock out of the air (aim the hand's shadow at the rock's shadow), or smash the bot first. Each hit cracks the bowl.
 - **Glass-biter** (red, helmet): runs up beside the bowl, leans back with a red **!** for about a second, then headbutts the glass. Smash it before the bonk.
@@ -45,12 +46,12 @@ Everything from Prototype 2 (smash, sweep, net, the mint machine), plus:
 
 ## Keys
 
-- **Tab** switch between the junkyard and the mint room. **K** knock down the wall (one screen for both rooms; again to undo). **1** order used junk, **2** order a premium crate. **R** restart after losing. **T** let you move the tank any time (default: only while no bot is awake).
+- **Tab** switch between the junkyard and the mint room. **K** knock down the wall (one screen for both rooms; again to undo). **1** rusted heap, **2** used junk, **3** premium crate. **R** restart after losing. **T** let you move the tank any time (default: only while no bot is awake).
 - **D** chute instead of net, **V** robot vacuum, **H** hit-stop, **S** squash, **F** flash and cracks, **C** screen shake, **M** sound.
 
 ## Where to tune
 
-- **Triage** node, created by main (or the top of `triage.gd`): starting coins, order prices, how long sleeping bots take to wake, how often the trickle has a rusted bot, repair cost. What's in each order is the `ORDERS` table.
+- **Triage** node, created by main (or the top of `triage.gd`): starting coins, order prices, the rusted heap's recharge, how long sleeping bots take to wake, repair cost. What's in each order is the `ORDERS` table.
 - `bot.gd` (top): walk speed, thrower and biter wind-up times (the warning), cooldowns, sponge drink time, the twitch warning before waking.
 - `tank.gd` (top): the bowl's health, in half-hearts.
 - `layout.gd`: room sizes, and where the tank, machine and coin pile are.
