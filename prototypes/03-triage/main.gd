@@ -330,7 +330,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			print("Screen shake ", "on" if _camera.shake_enabled else "off")
 		KEY_V:
 			_toggle_vacuum()
-		KEY_W, KEY_T, KEY_R:
+		KEY_1, KEY_2, KEY_T, KEY_R:
 			triage.handle_key(event.keycode)
 		KEY_D:
 			direct_to_hopper = not direct_to_hopper
@@ -427,6 +427,18 @@ func _hit_stop(duration: float) -> void:
 
 
 func _spawn_junk() -> void:
+	var area: Rect2 = Junk.yard.grow(-120)
+	# Keep clear of Bubbles' tank, so it stays visible.
+	var spot := Vector2.ZERO
+	for attempt in 12:
+		spot = Vector2(randf_range(area.position.x, area.end.x - 150), randf_range(area.position.y, area.end.y))
+		if spot.distance_to(triage.tank.position) > 220.0:
+			break
+	spawn_junk_at(spot)
+
+
+## One random piece of junk dropping in at a spot (also used by junk orders).
+func spawn_junk_at(spot: Vector2) -> Node2D:
 	var kind: Dictionary = _pick_kind()
 	var junk := junk_scene.instantiate()
 	for key in kind:
@@ -435,15 +447,11 @@ func _spawn_junk() -> void:
 	match kind.movers.pick_random():
 		"wander": junk.movement = Junk.Movement.WANDER
 		"hop": junk.movement = Junk.Movement.HOP
-	var area: Rect2 = Junk.yard.grow(-120)
-	# Keep clear of Bubbles' tank and the water bucket, so they stay visible.
-	for attempt in 12:
-		junk.position = Vector2(randf_range(area.position.x, area.end.x - 150), randf_range(area.position.y, area.end.y))
-		if junk.position.distance_to(triage.tank.position) > 220.0:
-			break
+	junk.position = Layout.clamp_to_room(spot, 60.0)
 	junk.broken.connect(_on_junk_broken)
 	junk.landed.connect(_on_junk_landed)
 	_junk_layer.add_child(junk)
+	return junk
 
 
 func _pick_kind() -> Dictionary:

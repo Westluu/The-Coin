@@ -7,10 +7,14 @@ extends "res://junk.gd"
 ## - BITER runs up to the bowl, winds up with a red "!" and headbutts it.
 ## - SPONGE latches onto the bowl and drinks. If it finishes a drink, that's
 ##   a hit. Smash it first to squeeze the water back.
+## Bots from junk orders arrive asleep, looking like junk. They twitch now
+## and then (a tell for sharp eyes), shake hard with a "!" just before
+## waking (the warning), then get to work. Smashed asleep: double scrap.
 
 signal threw(bot: Node2D, from: Vector2, to: Vector2)
 signal bit(bot: Node2D)
 signal drank(bot: Node2D)
+signal woke(bot: Node2D)
 
 const Layout := preload("res://layout.gd")
 
@@ -28,11 +32,16 @@ enum Job { WALK, WORK }
 @export var bite_cooldown := 2.5
 ## Sponge: seconds to drink enough water to cost the bowl a hit.
 @export var drink_time := 4.0
+## Seconds of hard shaking before a sleeping bot wakes. This is the warning.
+@export var twitch_time := 1.2
 
 ## Set by triage so bots know where the bowl is.
 static var tank: Node2D
 
 var job := Job.WALK
+var asleep := false
+var wake_in := 0.0   # Seconds until it wakes, counted once it has landed.
+var napped := false  # Smashed while asleep.
 var drink := 0.0   # Sponge: 0 to 1 toward the next hit.
 var _path: Array[Vector2] = []
 var _work_timer := 0.0
@@ -59,6 +68,12 @@ func _process(delta: float) -> void:
 	_lunge = maxf(_lunge - delta * 4.0, 0.0)
 	if not _on_floor or height > 0.0:
 		return
+	if asleep:
+		wake_in -= delta
+		if wake_in <= 0.0:
+			asleep = false
+			woke.emit(self)
+		return
 	match job:
 		Job.WALK:
 			if _path.is_empty():
@@ -78,6 +93,14 @@ func _process(delta: float) -> void:
 ## junk's wandering and its junkyard fence.
 func _move(_delta: float) -> void:
 	pass
+
+
+## Smashed while still asleep: double scrap.
+func hit(damage := 1) -> bool:
+	if asleep and damage >= health:
+		napped = true
+		scrap_count *= 2
+	return super(damage)
 
 
 func _plan_route() -> void:
@@ -154,6 +177,9 @@ func _exit_tree() -> void:
 
 
 func _draw() -> void:
+	if asleep:
+		_draw_asleep()
+		return
 	# Shadow.
 	var shadow_scale := clampf(1.0 - height / 800.0, 0.3, 1.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.45) * shadow_scale)
@@ -244,6 +270,27 @@ func _draw() -> void:
 				# Drink meter: when it fills, the bowl takes a hit.
 				var k := drink
 				draw_arc(head + Vector2(0, -36), 18.0, -PI / 2.0, -PI / 2.0 + TAU * k, 24, Color(1, 0.3, 0.3) if k > 0.7 else Color(0.4, 0.75, 1.0), 6.0)
+
+
+## Asleep it's drawn as plain junk in a dull version of its colour. Now and
+## then it gives a tiny twitch; just before waking it shakes hard under a "!".
+func _draw_asleep() -> void:
+	var real_color := color
+	var real_offset := _body_offset
+	color = color.lerp(Color(0.55, 0.6, 0.68), 0.8)
+	var warning := _on_floor and wake_in < twitch_time
+	if warning:
+		_body_offset += Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 6.0
+	elif fmod(_anim, 3.0) < 0.12:
+		_body_offset += Vector2(sin(_anim * 90.0) * 2.5, 0)
+	super._draw()
+	color = real_color
+	_body_offset = real_offset
+	if warning:
+		var font := ThemeDB.fallback_font
+		var top := Vector2(0, -height - radius * 1.2 - 30)
+		draw_string_outline(font, top + Vector2(-20, 0), "!", HORIZONTAL_ALIGNMENT_CENTER, 40, 48, 6, Color.BLACK)
+		draw_string(font, top + Vector2(-20, 0), "!", HORIZONTAL_ALIGNMENT_CENTER, 40, 48, Color(1, 0.25, 0.2))
 
 
 ## Red dotted arc from the bot's hand to where the rock will land, plus a

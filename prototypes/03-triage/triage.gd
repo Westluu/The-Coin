@@ -1,39 +1,47 @@
 extends Node
 ## Prototype 3's new layer on top of Prototype 2: Bubbles' tank, junkbots,
-## rocks and waves. Main forwards clicks, swipes and releases here first.
+## rocks and junk orders. Main forwards clicks, swipes and releases here first.
 ##
-## Every bot goes for Bubbles' bowl. It takes 3 hits; the third shatters it
-## and you lose (R starts again). Cracks don't mend: click the sign under the
-## stand to pay for a fix.
+## Bots come in the junk you order. Each order drops a pile of junk with a
+## few sleeping bots hidden in it. A few seconds after landing they twitch
+## (the warning), wake up and go for Bubbles' bowl. Smash one while it's
+## still asleep for double scrap. The free trickle of junk (the rusted heap)
+## never has bots, so you choose when the danger comes.
 ##
-## Keys: W calls the next wave now. T lets you move the tank any time (by
-## default only between waves). R restarts after losing.
+## The bowl takes 3 hits; the third shatters it and the game is over (R
+## starts again). Cracks don't mend: click the sign under the stand to pay.
+##
+## Keys: 1 and 2 order junk. T lets you move the tank any time (by default
+## only while no bot is awake). R restarts after losing.
 
 const Layout := preload("res://layout.gd")
 const Tank := preload("res://tank.gd")
 const Bot := preload("res://bot.gd")
 const Rock := preload("res://rock.gd")
 
-enum Wave { CALM, SIREN, ATTACK }
 enum Drag { NONE, TANK }
 
-@export_group("Waves")
-@export var first_wave_delay := 30.0
-@export var calm_time := 35.0
-## Seconds of siren before the bots arrive: time to get ready.
-@export var siren_time := 10.0
-## Seconds between bots dropping in during a wave.
-@export var spawn_gap := 1.2
-## Multiplies how many bots each wave has.
-@export var difficulty := 1.0
+@export_group("Orders")
+## Coins you start with, so you can try an order straight away.
+@export var starting_coins := 20
+@export var used_cost := 10
+@export var premium_cost := 30
+## Seconds after landing before a sleeping bot wakes (random in this range).
+@export var wake_delay := Vector2(4.0, 9.0)
 
 @export_group("Repairs")
 ## Coins per crack fixed (standing in for cash until there's a casino).
 @export var repair_cost := 25
 
+## The orders you can place. Bots are picked from "bots", plus "extra" more
+## chosen at random from the same list half the time.
+var ORDERS := {
+	"used": {"name": "Used junk", "junk": 5, "bots": [[Bot.Kind.THROWER, Bot.Kind.BITER]], "extra": 1},
+	"premium": {"name": "Premium crate", "junk": 7, "bots": [[Bot.Kind.THROWER], [Bot.Kind.BITER], [Bot.Kind.SPONGE]], "extra": 1},
+}
+
 var tank: Node2D
-var wave_state := Wave.CALM
-var wave_number := 0
+var orders_placed := 0
 var move_any_time := false
 var lost := false
 
@@ -42,20 +50,19 @@ var _layer: Node2D
 var _machine: Node2D
 var _sfx: Node
 var _camera: Camera2D
-var _timer := 0.0
-var _to_spawn: Array = []
-var _spawn_timer := 0.0
-var _siren_timer := 0.0
 var _drag := Drag.NONE
 var _quip_timer := 12.0
 var _said_drink := false
-var _alarm: ColorRect
+var _said_wake := false
+var _had_awake := false
 var _lose_label: Label
+var _buttons := {}
 
 const QUIPS := ["Don't drop me.", "Faster, minion.", "I deserve a bigger tank.", "Is that a coin? Mine.", "You missed a spot.", "Smash more. I'm watching."]
 const WORRIED_QUIPS := ["Fix my bowl. Now.", "I can see a CRACK.", "Is that a leak?", "Pay for the glass, minion."]
 const HIT_LINES := ["Watch the glass!", "HEY!", "Do something!", "Ow. Rude."]
 const LAST_HIT_LINES := ["ONE MORE AND I'M OUT!", "THE GLASS! FIX IT!", "I'm too pretty for the floor!"]
+const ORDER_LINES := ["More junk? Bold.", "I hope you checked that crate.", "Something in there is twitching.", "Fine. Smash fast."]
 
 
 func setup(main: Node, layer: Node2D, machine: Node2D, sfx: Node, camera: Camera2D) -> void:
@@ -70,22 +77,52 @@ func setup(main: Node, layer: Node2D, machine: Node2D, sfx: Node, camera: Camera
 	tank.broke.connect(_on_tank_broke)
 	_layer.add_child(tank)
 	Bot.tank = tank
-	_timer = first_wave_delay
-	_alarm = main.get_node("UI/Alarm")
 	_lose_label = main.get_node("UI/Lose")
 	_lose_label.visible = false
+	_make_buttons(main.get_node("UI"))
+	main.add_coins(starting_coins, Layout.COIN_PILE + Vector2(0, -200))
 	tank.say("Hello, minion. Protect me.", 3.0)
+
+
+## Order buttons, top right. Clicks on them never reach the hand.
+func _make_buttons(ui: Node) -> void:
+	var box := HBoxContainer.new()
+	box.position = Vector2(820, 80)
+	box.add_theme_constant_override("separation", 12)
+	ui.add_child(box)
+	var key := 1
+	for id in ORDERS:
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 20)
+		b.custom_minimum_size = Vector2(200, 44)
+		b.pressed.connect(order.bind(id))
+		box.add_child(b)
+		_buttons[id] = [b, key]
+		key += 1
 
 
 func is_dragging() -> bool:
 	return _drag != Drag.NONE
 
 
+func awake_bots() -> Array:
+	return get_tree().get_nodes_in_group("bots").filter(func(b): return not b.asleep)
+
+
 func can_move_tank() -> bool:
-	return move_any_time or wave_state == Wave.CALM
+	return move_any_time or awake_bots().is_empty()
 
 
-func _process(delta: float) -> void:
+func _cost(id: String) -> int:
+	return used_cost if id == "used" else premium_cost
+
+
+func _process(_delta: float) -> void:
+	for id in _buttons:
+		var b: Button = _buttons[id][0]
+		b.text = "[%d] %s: %d" % [_buttons[id][1], ORDERS[id].name, _cost(id)]
+		b.disabled = lost or _main.coins_made < _cost(id)
 	if lost:
 		return
 	var hand: Node2D = _main.get_node("Hand")
@@ -94,67 +131,62 @@ func _process(delta: float) -> void:
 		var p := hand.global_position + Vector2(0, 120)
 		p.x = minf(p.x, Layout.JUNKYARD.end.x - 90.0)
 		tank.position = Layout.clamp_to_room(p, 70.0)
-	_update_wave(delta)
-	_quip_timer -= delta
+	# All the bots from orders dealt with: a little cheer.
+	var bots := get_tree().get_nodes_in_group("bots")
+	if not bots.is_empty():
+		_had_awake = true
+	elif _had_awake:
+		_had_awake = false
+		_main._spawn_fx(tank.global_position + Vector2(0, -300)).add_text("ALL CLEAR", Color(0.6, 1.0, 0.7), 44, 1.4)
+		tank.say("Adequate.")
+	_quip_timer -= _delta
 	if _quip_timer <= 0.0:
 		_quip_timer = randf_range(10.0, 16.0)
 		tank.say((WORRIED_QUIPS if tank.can_repair() else QUIPS).pick_random())
 
 
-func _update_wave(delta: float) -> void:
-	_timer -= delta
-	match wave_state:
-		Wave.CALM:
-			_alarm.color.a = 0.0
-			if _timer <= 0.0:
-				_start_siren()
-		Wave.SIREN:
-			_alarm.color.a = 0.12 + 0.1 * sin(Time.get_ticks_msec() * 0.012)
-			_siren_timer -= delta
-			if _siren_timer <= 0.0:
-				_siren_timer = 2.0
-				_sfx.play("siren")
-			if _timer <= 0.0:
-				wave_state = Wave.ATTACK
-				_to_spawn = _wave_bots(wave_number)
-				_spawn_timer = 0.0
-		Wave.ATTACK:
-			_alarm.color.a = 0.0
-			_spawn_timer -= delta
-			if not _to_spawn.is_empty() and _spawn_timer <= 0.0:
-				_spawn_timer = spawn_gap
-				_spawn_bot(_to_spawn.pop_front())
-			if _to_spawn.is_empty() and get_tree().get_nodes_in_group("bots").is_empty():
-				wave_state = Wave.CALM
-				_timer = calm_time
-				_main._spawn_fx(Layout.TANK + Vector2(0, -320)).add_text("WAVE %d CLEARED" % wave_number, Color(0.6, 1.0, 0.7), 48, 1.6)
-				tank.say("Adequate.")
-
-
-func _start_siren() -> void:
-	wave_number += 1
-	wave_state = Wave.SIREN
-	_timer = siren_time
-	_siren_timer = 0.0
-	_said_drink = false
-	_main._spawn_fx(Layout.TANK + Vector2(0, -320)).add_text("WAVE %d INCOMING!" % wave_number, Color(1, 0.4, 0.3), 52, 2.0)
-	tank.say("Here they come. Protect me, obviously.", 3.0)
-
-
-## Which bots a wave has. Gets harder each wave.
-func _wave_bots(n: int) -> Array:
-	var throwers := 1 + (n - 1) / 2
-	var biters := 1 if n < 4 else 2
-	var sponges := 0 if n < 2 else (1 if n < 5 else 2)
-	var list: Array = []
-	for i in ceili(throwers * difficulty):
-		list.append(Bot.Kind.THROWER)
-	for i in ceili(biters * difficulty):
-		list.append(Bot.Kind.BITER)
-	for i in ceili(sponges * difficulty):
-		list.append(Bot.Kind.SPONGE)
-	list.shuffle()
-	return list
+## Pay for an order: a pile of junk drops in, with sleeping bots hidden in it.
+func order(id: String) -> void:
+	if lost:
+		return
+	var info: Dictionary = ORDERS[id]
+	var cost := _cost(id)
+	if _main.coins_made < cost:
+		_sfx.play("clunk")
+		tank.say("Can't afford it. Mint more coins.", 1.8)
+		return
+	# Drop somewhere in the junkyard, not on top of Bubbles.
+	var drop := Vector2.ZERO
+	for attempt in 20:
+		drop = Vector2(randf_range(Layout.JUNKYARD.position.x + 200, Layout.JUNKYARD.end.x - 220), randf_range(-240, 240))
+		if drop.distance_to(tank.position) > 330.0:
+			break
+	_main.take_coins(cost, drop)
+	orders_placed += 1
+	var kinds: Array = []
+	for choice in info.bots:
+		kinds.append(choice.pick_random())
+	for i in info.extra:
+		if randf() < 0.5:
+			kinds.append(info.bots.pick_random().pick_random())
+	var spots: Array = []
+	for i in info.junk + kinds.size():
+		spots.append(drop + Vector2.from_angle(randf() * TAU) * randf_range(0, 170) * Vector2(1.0, 0.7))
+	spots.shuffle()
+	for i in info.junk:
+		var junk: Node2D = _main.spawn_junk_at(spots.pop_back())
+		junk.drop_height = randf_range(400, 900)   # Tumbles in as a cascade.
+	for kind in kinds:
+		var bot := _spawn_bot(kind)
+		bot.position = spots.pop_back()
+		bot.drop_height = randf_range(400, 900)
+		bot.asleep = true
+		bot.wake_in = randf_range(wake_delay.x, wake_delay.y)
+	_main._spawn_fx(drop + Vector2(0, -260)).add_text(info.name.to_upper() + "!", Color(1, 0.85, 0.4), 40, 1.2)
+	_sfx.play("rumble")
+	_camera.add_trauma(0.3)
+	if randf() < 0.6:
+		tank.say(ORDER_LINES.pick_random(), 2.0)
 
 
 func _spawn_bot(kind: int) -> Node2D:
@@ -175,18 +207,12 @@ func _spawn_bot(kind: int) -> Node2D:
 			bot.color = Color(0.95, 0.85, 0.35)
 			bot.max_health = 2
 			bot.walk_speed = 130.0
-	# Drop in somewhere in the far half of the junkyard, away from the tank.
-	var spot := Vector2.ZERO
-	for attempt in 10:
-		spot = Vector2(randf_range(Layout.JUNKYARD.position.x + 80, -500), randf_range(-330, 330))
-		if spot.distance_to(tank.position) > 320.0:
-			break
-	bot.position = spot
 	bot.broken.connect(_main._on_junk_broken)
 	bot.landed.connect(_main._on_junk_landed)
 	bot.threw.connect(_on_bot_threw)
 	bot.bit.connect(_on_bot_bit)
 	bot.drank.connect(_on_bot_drank)
+	bot.woke.connect(_on_bot_woke)
 	_layer.add_child(bot)
 	return bot
 
@@ -248,16 +274,17 @@ func on_release(_point: Vector2) -> bool:
 
 func handle_key(keycode: int) -> void:
 	match keycode:
-		KEY_W:
-			if wave_state == Wave.CALM:
-				_timer = 0.0
+		KEY_1:
+			order("used")
+		KEY_2:
+			order("premium")
 		KEY_R:
 			if lost:
 				Engine.time_scale = 1.0
 				get_tree().reload_current_scene()
 		KEY_T:
 			move_any_time = not move_any_time
-			print("Move tank: ", "any time" if move_any_time else "between waves only")
+			print("Move tank: ", "any time" if move_any_time else "only while no bot is awake")
 
 
 # --- Events ------------------------------------------------------------------
@@ -323,9 +350,8 @@ func _on_tank_broke() -> void:
 	# Everything stops: the bots got what they came for.
 	for node in get_tree().get_nodes_in_group("bots") + get_tree().get_nodes_in_group("rocks"):
 		node.set_process(false)
-	_alarm.color.a = 0.0
-	var how_far := "Before the first wave, even." if wave_number == 0 else "You made it to wave %d." % wave_number
-	_lose_label.text = "BUBBLES IS OUT!\n%s\nPress R to try again." % how_far
+	var how_far := "Before your first order, even." if orders_placed == 0 else "You placed %d order%s." % [orders_placed, "" if orders_placed == 1 else "s"]
+	_lose_label.text = "BUBBLES IS OUT! GAME OVER\n%s\nPress R to try again." % how_far
 	_lose_label.visible = true
 
 
@@ -356,25 +382,28 @@ func _on_bot_drank(_bot: Node2D) -> void:
 		tank.say("It's drinking my WATER!", 2.0)
 
 
+func _on_bot_woke(_bot: Node2D) -> void:
+	_sfx.play("boing", 0.8)
+	if not _said_wake:
+		_said_wake = true
+		tank.say("That junk is MOVING!", 2.0)
+
+
 func on_junk_broken(junk: Node2D) -> void:
+	if junk.has_method("is_bot") and junk.napped:
+		_main._spawn_fx(junk.global_position + Vector2(0, -110)).add_text("CAUGHT NAPPING! x2 SCRAP", Color(1, 0.9, 0.4), 28, 1.0)
 	if junk.has_method("is_bot") and junk.kind == Bot.Kind.SPONGE and junk.drink > 0.2 and not lost:
 		_sfx.play("splash", 1.3)
 		_main._spawn_fx(junk.global_position + Vector2(0, -80)).add_text("SQUEEZED!", Color(0.5, 0.8, 1.0), 30, 0.8)
 
 
 func status_text() -> String:
-	var wave := ""
-	match wave_state:
-		Wave.CALM:
-			wave = "Calm. Wave %d in %ds (W: call it now)" % [wave_number + 1, ceili(_timer)]
-		Wave.SIREN:
-			wave = "WAVE %d INCOMING in %ds!" % [wave_number, ceili(_timer)]
-		Wave.ATTACK:
-			wave = "WAVE %d: %d bots left" % [wave_number, get_tree().get_nodes_in_group("bots").size() + _to_spawn.size()]
 	if lost:
-		return "BUBBLES IS OUT. Press R to try again."
-	var bubbles := "Bowl: %d/%d hits left" % [tank.health, tank.max_health]
+		return "BUBBLES IS OUT. GAME OVER. Press R to try again."
+	var bots := get_tree().get_nodes_in_group("bots")
+	var awake := awake_bots().size()
+	var line := "Orders: %d   Bots awake: %d, asleep: %d" % [orders_placed, awake, bots.size() - awake]
+	line += "   ·   Bowl: %d/%d hits left" % [tank.health, tank.max_health]
 	if tank.can_repair():
-		bubbles += " (fix: %d coins)" % repair_cost
-	var move := "  Move tank: %s [T]" % ("any time" if move_any_time else "between waves")
-	return "%s   ·   %s%s" % [wave, bubbles, move]
+		line += " (fix: %d)" % repair_cost
+	return line
