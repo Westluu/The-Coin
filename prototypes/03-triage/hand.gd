@@ -1,7 +1,9 @@
 extends Node2D
 ## The player's giant hand. Follows the mouse and floats above the floor,
 ## with a shadow on the ground marking the exact spot it will hit.
-## Click to slam it down; hold and swipe fast to smash everything in its path.
+## Left button: click to slam it down; hold and swipe fast to smash everything
+## in its path. Right button (or B to keep it equipped): the hand holds a
+## broom, which never smashes and pushes scrap along in front of it.
 
 signal smashed(point: Vector2, hit_radius: float)
 signal swiped(from: Vector2, to: Vector2, hit_radius: float)
@@ -29,7 +31,18 @@ var net_count := 0
 @export var net_radius := 70.0
 @export var net_capacity := 25
 
-## True while the button is held down.
+## How wide the broom head is, in pixels.
+@export var broom_width := 200.0
+## True while the broom is out and pressed to the floor (sweeping).
+var broom := false
+## B toggles this: the broom stays in the hand and the left button sweeps.
+var broom_equipped := false
+## The way the broom is facing (the way it was last pushed).
+var broom_dir := Vector2.RIGHT
+var _right_held := false
+var _bristle_bend := Vector2.ZERO
+
+## True while the left button is held down.
 var held := false
 ## How fast the hand is moving, in pixels per second. Measured in real time,
 ## so it stays correct during hit-stop.
@@ -50,11 +63,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		held = event.pressed
 		if event.pressed:
+			if broom_equipped and not net_mode:
+				return  # The broom never smashes.
 			if not net_mode:
 				_slam_left = slam_time
 			smashed.emit(global_position, hit_radius)
 		else:
 			released.emit(global_position)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		_right_held = event.pressed
 
 
 ## The room the hand is allowed in (the one on screen). Empty = anywhere.
@@ -75,22 +92,37 @@ func _process(delta: float) -> void:
 	var real_delta := (ticks - _last_ticks) / 1_000_000.0
 	if real_delta > 0.0:
 		velocity = (global_position - _last_position) / real_delta
-		if held and velocity.length() >= swipe_speed:
+		if held and not broom_equipped and velocity.length() >= swipe_speed:
 			swiped.emit(_last_position, global_position, hit_radius)
 	_last_position = global_position
 	_last_ticks = ticks
+
+	broom = not net_mode and (_right_held or (broom_equipped and held))
+	if velocity.length() > 80.0:
+		# The head turns to face the way it is pushed.
+		var turn := 1.0 - exp(-18.0 * delta)
+		broom_dir = broom_dir.slerp(velocity.normalized(), turn).normalized()
+	_bristle_bend = _bristle_bend.lerp(-velocity * 0.02, 1.0 - exp(-14.0 * delta)).limit_length(22.0)
 
 	_slam_left = maxf(_slam_left - delta, 0.0)
 	queue_redraw()
 
 
 func is_swiping() -> bool:
-	return held and velocity.length() >= swipe_speed
+	return held and not broom_equipped and velocity.length() >= swipe_speed
+
+
+## True when the broom is in the hand, sweeping or not.
+func has_broom() -> bool:
+	return not net_mode and (_right_held or broom_equipped)
 
 
 func _draw() -> void:
 	if net_mode:
 		_draw_net()
+		return
+	if has_broom():
+		_draw_broom()
 		return
 	# Shadow on the floor: this is where the hand is "really" pointing.
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
@@ -137,3 +169,29 @@ func _draw_net() -> void:
 	if net_count > 0:
 		draw_string(ThemeDB.fallback_font, Vector2(-40, lift - net_radius * 0.5 - 10), "%d/%d" % [net_count, net_capacity],
 			HORIZONTAL_ALIGNMENT_CENTER, 80, 24, Color.WHITE)
+
+
+func _draw_broom() -> void:
+	# A wide push broom. The head lies on the floor across the direction of
+	# travel; the bristles stick out the front and bend back as it moves.
+	var lift := Vector2(0, 0.0 if broom else -26.0)
+	var side := broom_dir.orthogonal() * broom_width * 0.5
+	var squash := Vector2.ONE
+	var a := -side
+	var b := side
+	if not broom:
+		draw_line(a, b, Color(0, 0, 0, 0.25), 18.0)
+	var front := broom_dir * 32.0 * squash
+	var bend := _bristle_bend * squash if broom else Vector2.ZERO
+	for i in 17:
+		var t := i / 16.0
+		var root := a.lerp(b, t) + lift
+		draw_line(root, root + front + bend, Color(0.93, 0.78, 0.4), 5.0)
+	draw_line(a + lift, b + lift, Color(0.35, 0.22, 0.15), 16.0)
+	draw_line(a + lift, b + lift, Color(0.62, 0.4, 0.24), 11.0)
+	# The handle leans back toward the player, with the hand on its end.
+	var grip := lift + Vector2(26, -78) - broom_dir * 18.0 * squash
+	draw_line(lift, grip, Color(0.35, 0.22, 0.15), 11.0)
+	draw_line(lift, grip, Color(0.72, 0.5, 0.3), 7.0)
+	draw_circle(grip, 20.0, outline_color)
+	draw_circle(grip, 17.0, hand_color)

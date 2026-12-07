@@ -32,6 +32,7 @@ func _ready() -> void:
 	_add("chomp", _make(0.15, _chomp_sample()))
 	_add("zip", _make(0.15, _zip_sample()))
 	_add("whoosh", _make(0.4, _whoosh_sample()))
+	_add("swish", _make(0.22, _swish_sample()))
 
 
 func play(sound: String, pitch := 1.0) -> void:
@@ -194,3 +195,10 @@ func _whoosh_sample() -> Callable:
 	var st := [0.0]
 	return func(t: float) -> float:
 		return _noise(st, 0.15) * sin(PI * t / 0.4) * 0.6
+
+
+func _swish_sample() -> Callable:
+	# Bristles on concrete: bright hiss that swells and fades.
+	var st := [0.0]
+	return func(t: float) -> float:
+		return _noise(st, 0.55) * pow(sin(PI * t / 0.22), 1.5) * 0.35

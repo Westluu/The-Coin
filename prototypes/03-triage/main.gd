@@ -42,14 +42,21 @@ const KINDS := {
 }
 
 @export_group("Sweeping")
-## While the button is held, scrap on the floor within this distance of the hand gets pushed.
-@export var sweep_radius := 120.0
-## How fast scrap moves compared to the hand (1 = same speed).
-@export var sweep_push := 1.25
-## How strongly scrap is grabbed by the sweep. Higher = it follows the hand more tightly.
-@export var sweep_grip := 14.0
-## Fastest the hand can push scrap, so a wild flick doesn't launch it across the yard.
+## How much of the broom's speed scrap keeps when the broom lets it go
+## (1 = it slides off as fast as the broom was moving).
+@export var sweep_carry := 1.0
+## Fastest the broom can fling scrap, so a wild flick doesn't launch it across the yard.
 @export var sweep_max_speed := 1500.0
+## How much the broom's speed is smoothed. Higher = follows the mouse more
+## exactly but stutters; lower = smoother but the pile lags.
+@export var sweep_smooth := 22.0
+## How far in front of the broom head the pile reaches, in pixels.
+@export var sweep_pile_depth := 46.0
+## How quickly the pile gathers toward the middle of the head. 0 = not at all.
+@export var sweep_funnel := 1.6
+## How close to the doorway sliding scrap gets drawn in, and how hard.
+@export var door_pull_range := 170.0
+@export var door_pull := 2600.0
 
 @export_group("Netting")
 ## Dropping the net within this distance of the hopper mouth puts the scrap in.
@@ -105,6 +112,12 @@ var views: Node2D
 var _coins_on_pile := 0
 
 var _spawn_timer := 0.0
+var _broom_last := Vector2.ZERO
+var _broom_vel := Vector2.ZERO
+var _stroke_live := false
+var _pile := 0
+var _clink_wait := 0
+var _dust_wait := 0.0
 var _freeze_until := 0
 var _freeze_id := 0
 
@@ -145,8 +158,8 @@ func _process(delta: float) -> void:
 		pass
 	elif _hand.net_mode:
 		_scoop(scrap)
-	else:
-		_sweep(scrap, delta)
+	_sweep(scrap, delta)
+	_doorway_pull(scrap, delta)
 	var coins := get_tree().get_nodes_in_group("coins")
 	for i in maxi(coins.size() - max_coins, 0):
 		coins[i].queue_free()
@@ -260,19 +273,79 @@ func _update_status() -> void:
 		triage.status_text(), machine.hopper, machine.batch_size, machine_text, coins_made]
 
 
-## Holding the button and moving drags scrap along with the hand, like a
-## giant broom. Fast swipes also smash junk (see _on_hand_swiped).
+## The broom. Its head is a wide bar across the direction of travel. Scrap
+## the bar reaches is carried along in front of it as one pile, and keeps
+## the broom's speed when the broom stops or lifts, so a flick sends the
+## pile sliding. The pile slowly funnels toward the middle of the head.
 func _sweep(scrap: Array, delta: float) -> void:
-	if not _hand.held or delta == 0.0:
+	var hand_at: Vector2 = _hand.global_position
+	var moved := hand_at - _broom_last
+	_broom_last = hand_at
+	# The mouse reports in bursts, so smooth the speed or the pile stutters.
+	_broom_vel = _broom_vel.lerp(_hand.velocity, 1.0 - exp(-sweep_smooth * delta)) if delta > 0.0 else _broom_vel
+	var speed := _broom_vel.length()
+	if not _hand.broom:
+		_stroke_live = false
+		_pile = 0
 		return
-	var push: Vector2 = (_hand.velocity * sweep_push).limit_length(sweep_max_speed)
-	if push.length() < 40.0:
+	if delta == 0.0:
 		return
-	var grip := 1.0 - exp(-sweep_grip * delta)
+	var dir: Vector2 = _hand.broom_dir
+	var side := dir.orthogonal()
+	var half: float = _hand.broom_width * 0.5
+	# This frame the bar covered everything from where it was to where it is.
+	var reach := maxf(moved.dot(dir), 0.0) + 16.0
+	var carried := _broom_vel.limit_length(sweep_max_speed) * sweep_carry
+	var count := 0
+	var funnel := (1.0 - exp(-sweep_funnel * delta)) * clampf(speed / 300.0, 0.0, 1.0)
 	for piece in scrap:
-		if piece.height < 6.0 and piece.global_position.distance_to(_hand.global_position) < sweep_radius:
-			piece.velocity = piece.velocity.lerp(push, grip)
-			piece.queue_redraw()
+		if piece.in_mint or piece.height > 10.0:
+			continue
+		var rel: Vector2 = piece.global_position - hand_at
+		var along := rel.dot(dir)
+		var across := rel.dot(side)
+		if absf(across) > half or along < -reach or along > sweep_pile_depth:
+			continue
+		count += 1
+		# Each piece has its own place in the pile so they don't stack on a line.
+		var place := 10.0 + float(piece.get_instance_id() % 23)
+		if along < place:
+			piece.global_position += dir * (place - along)
+		piece.global_position -= side * across * funnel
+		# The pile moves exactly with the broom, and stops when it stops.
+		piece.velocity = carried
+		piece.spin = lerpf(piece.spin, speed * 0.01 * signf(across + 0.01), 0.2)
+		piece.queue_redraw()
+	if count > _pile:
+		_clink_wait -= count - _pile
+		if _clink_wait <= 0:
+			_clink_wait = 3
+			_sfx.play("collect", 1.3 + minf(count, 30) * 0.02)
+	_pile = count
+	# One swish and a puff of dust per stroke.
+	if speed > 420.0 and not _stroke_live:
+		_stroke_live = true
+		_sfx.play("swish", randf_range(0.9, 1.15))
+	elif speed < 160.0:
+		_stroke_live = false
+	_dust_wait -= delta
+	if speed > 260.0 and _dust_wait <= 0.0:
+		_dust_wait = 0.07
+		var fx := _spawn_fx(hand_at + side * randf_range(-half, half))
+		fx.z_index = 0
+		fx.add_dust(1, 30.0 + speed * 0.03)
+
+
+## The doorway draws in scrap that is sliding nearby, so a pile aimed
+## roughly at it goes through.
+func _doorway_pull(scrap: Array, delta: float) -> void:
+	var door := Vector2(Layout.JUNKYARD.end.x + Layout.FENCE, 0)
+	for piece in scrap:
+		if piece.in_mint or piece.height > 10.0 or piece.velocity.length() < 40.0:
+			continue
+		var to: Vector2 = door - piece.global_position
+		if to.x < door_pull_range and absf(to.y) < Layout.DOOR_HALF + door_pull_range * 0.6:
+			piece.velocity += to.normalized() * door_pull * delta
 
 
 func _toggle_vacuum() -> void:
@@ -338,6 +411,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			print("Screen shake ", "on" if _camera.shake_enabled else "off")
 		KEY_V:
 			_toggle_vacuum()
+		KEY_B:
+			_hand.broom_equipped = not _hand.broom_equipped
 		KEY_1, KEY_2, KEY_3, KEY_T, KEY_R:
 			triage.handle_key(event.keycode)
 		KEY_D:

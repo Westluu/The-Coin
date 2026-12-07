@@ -26,6 +26,8 @@ godot --path prototypes/03-triage
 
 Everything from Prototype 2 (smash, sweep, net, the mint machine), plus:
 
+- **The broom.** Hold the **right mouse button** and the hand holds a wide push broom (or press **B** to keep it out and sweep with the left button). The broom never smashes. Scrap in front of the head gathers into a pile that moves with it and stops when it stops; let go while moving and the pile slides on. The doorway draws in scrap sliding nearby. The left button only smashes now.
+
 - **The junkyard is the main screen.** Move the hand through the doorway and the camera slides partway toward the mint room: the deeper the hand goes, the further it slides, until the machine is in view. About half the screen stays junkyard, so Bubbles stays in sight. Bring the hand back and it settles on the junkyard again.
 - **Away from Bubbles:** when he's off screen, a red alert on the left edge says when bots are after him (or one is about to wake), with his hearts once the bowl is cracked.
 - **You order from the junkyard:** the order buttons hide once the camera has slid more than halfway over.
@@ -54,4 +56,5 @@ Everything from Prototype 2 (smash, sweep, net, the mint machine), plus:
 - `bot.gd` (top): walk speed, thrower and biter wind-up times (the warning), cooldowns, sponge drink time, the twitch warning before waking.
 - `tank.gd` (top): the bowl's health, in half-hearts.
 - `layout.gd`: room sizes, and where the tank, machine and coin pile are.
+- `main.gd`, **Sweeping** group: how far the pile reaches in front of the broom, how fast it gathers to the middle, how much speed it keeps when let go, and the doorway's pull. `hand.gd`: `broom_width`.
 - `views.gd` (top): the camera's zoom, the furthest it slides toward the mint room (`max_shift`), how much it slides per pixel of hand depth (`shift_gain`), and how fast it glides.

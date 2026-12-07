@@ -73,4 +73,4 @@ theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(1, 1, 1, 0.75)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 5
-text = "Junkyard: click smash · fast swipe smash · drag sweep into the doorway.   Mint room: hold to net scrap, let go over the hopper · tap the machine to melt early\nBubbles: junk comes only when you order it (top) · sleeping bots twitch, wake, go for his bowl · 3 hearts · click FIX CRACK to repair\nKeys: go through the doorway to see the mint room · 1/2/3 order · R restart · T move tank · D chute · V vacuum · H S F C M juice/sound"
+text = "Junkyard: left click smash · fast swipe smash · hold RIGHT button to sweep with the broom (B keeps it out).   Mint room: hold to net scrap, let go over the hopper · tap the machine to melt early\nBubbles: junk comes only when you order it (top) · sleeping bots twitch, wake, go for his bowl · 3 hearts · click FIX CRACK to repair\nKeys: go through the doorway to see the mint room · 1/2/3 order · R restart · T move tank · D chute · V vacuum · H S F C M juice/sound"
