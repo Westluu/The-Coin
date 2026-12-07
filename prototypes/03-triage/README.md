@@ -26,9 +26,9 @@ godot --path prototypes/03-triage
 
 Everything from Prototype 2 (smash, sweep, net, the mint machine), plus:
 
-- **The camera stays on the junkyard.** Move the hand through the doorway and a little way into the mint room, and the camera glides over; go back into the junkyard and it glides back. No separate screens.
+- **The junkyard is the main screen.** Move the hand through the doorway and the camera slides partway toward the mint room: the deeper the hand goes, the further it slides, until the machine is in view. About half the screen stays junkyard, so Bubbles stays in sight. Bring the hand back and it settles on the junkyard again.
 - **Away from Bubbles:** when he's off screen, a red alert on the left edge says when bots are after him (or one is about to wake), with his hearts once the bowl is cracked.
-- **You order from the junkyard:** the order buttons only show while the camera is on it.
+- **You order from the junkyard:** the order buttons hide once the camera has slid more than halfway over.
 
 - **Bubbles' tank** sits in the middle of the junkyard. Bubbles swims around and comments on everything.
 - **Nothing arrives unless you order it** (the endless junk from Prototypes 1 and 2 is off: `auto_trickle` in main). You start with a small pile of plain junk.
@@ -54,4 +54,4 @@ Everything from Prototype 2 (smash, sweep, net, the mint machine), plus:
 - `bot.gd` (top): walk speed, thrower and biter wind-up times (the warning), cooldowns, sponge drink time, the twitch warning before waking.
 - `tank.gd` (top): the bowl's health, in half-hearts.
 - `layout.gd`: room sizes, and where the tank, machine and coin pile are.
-- `views.gd` (top): the camera's zoom, how far into a room the hand has to go before the camera moves over, and how fast it glides.
+- `views.gd` (top): the camera's zoom, the furthest it slides toward the mint room (`max_shift`), how much it slides per pixel of hand depth (`shift_gain`), and how fast it glides.

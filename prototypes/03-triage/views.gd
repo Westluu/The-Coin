@@ -1,21 +1,24 @@
 extends Node2D
-## The camera. It stays locked on the junkyard. When the hand goes far
-## enough into the mint room (past the doorway), the camera glides over to
-## the mint room, and back again once the hand goes far enough back into the
-## junkyard. No separate screens: the camera goes where the hand works.
+## The camera. The junkyard is the main screen and the camera rests on it.
+## When the hand goes through the doorway into the mint room, the camera
+## slides partway over: the deeper the hand goes, the further it slides, up
+## to `max_shift`. The junkyard (and Bubbles) never leave the screen.
 ##
-## When the camera is in the mint room and something is going for Bubbles,
-## a red alert on the left edge says so.
+## If Bubbles does end up off screen (his tank was moved far left), a red
+## alert on the left edge says when something is going for him.
 
 const Layout := preload("res://layout.gd")
 const Hand := preload("res://hand.gd")
 
 @export var zoom := 0.78
-## How far into the other room (in pixels, past the fence) the hand has to
-## go before the camera moves over.
-@export var switch_depth := 60.0
-## How quickly the camera glides over. Higher = snappier.
-@export var follow_speed := 6.0
+## The furthest the camera slides toward the mint room, in pixels. At 620
+## about half the screen is still junkyard and the mint machine is in view.
+@export var max_shift := 620.0
+## How much the camera slides per pixel the hand goes past the doorway.
+## Keep it below 1 (the slide itself carries the hand deeper).
+@export var shift_gain := 0.77
+## How quickly the camera glides. Higher = snappier.
+@export var follow_speed := 5.0
 
 var _main: Node
 var _camera: Camera2D
@@ -23,8 +26,6 @@ var _hand: Node2D
 var _alert: Label
 var _alert_time := 0.0
 var _min_x := 0.0
-var _max_x := 0.0
-var _target_x := 0.0
 
 
 func setup(main: Node, camera: Camera2D) -> void:
@@ -32,11 +33,8 @@ func setup(main: Node, camera: Camera2D) -> void:
 	_camera = camera
 	_hand = main.get_node("Hand")
 	_camera.zoom = Vector2(zoom, zoom)
-	# The camera can go from showing the junkyard to showing the mint room.
 	_min_x = Layout.JUNKYARD.get_center().x
-	_max_x = Layout.MINT.get_center().x
 	_camera.position = Vector2(_min_x, Layout.JUNKYARD.get_center().y - 12)
-	_target_x = _min_x
 	Hand.bounds = Layout.JUNKYARD.merge(Layout.MINT).grow(10.0)
 	_alert = Label.new()
 	_alert.add_theme_font_size_override("font_size", 30)
@@ -48,20 +46,18 @@ func setup(main: Node, camera: Camera2D) -> void:
 	main.get_node("UI").add_child(_alert)
 
 
-## True while the camera is mostly on the junkyard (orders work from there).
+## True while the camera has not slid far toward the mint room (orders work
+## from the junkyard).
 func in_junkyard() -> bool:
-	return _camera.position.x < (_min_x + _max_x) * 0.5
+	return _camera.position.x - _min_x < max_shift * 0.5
 
 
 func _process(delta: float) -> void:
-	# Go to whichever room the hand has gone far enough into.
+	# Slide toward the mint room by how deep the hand is past the doorway.
 	var half_width := get_viewport_rect().size.x * 0.5 / zoom
-	var hx := _hand.global_position.x
-	if hx > Layout.MINT.position.x + switch_depth:
-		_target_x = _max_x
-	elif hx < Layout.JUNKYARD.end.x - switch_depth:
-		_target_x = _min_x
-	_camera.position.x = lerpf(_camera.position.x, _target_x, 1.0 - exp(-follow_speed * delta))
+	var depth: float = _hand.global_position.x - Layout.JUNKYARD.end.x
+	var target := _min_x + clampf(depth * shift_gain, 0.0, max_shift)
+	_camera.position.x = lerpf(_camera.position.x, target, 1.0 - exp(-follow_speed * delta))
 
 	# Alert when Bubbles is off screen and in trouble.
 	_alert_time += delta

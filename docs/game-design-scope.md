@@ -57,7 +57,7 @@ One view for the whole game: an angled top-down look at the workshop, with your 
 
 Two rooms and one machine: smash junk in the junkyard, sweep the scrap into the mint room, net it into the mint machine, which melts it and stamps the coins by itself. The furnace and stamp press are now one machine.
 
-**One workshop, one camera.** The junkyard and the mint room are side by side with no separate screens. The camera stays on the junkyard, and glides into the mint room once your hand goes far enough through the doorway (and back when it returns). Going to the mint room means taking your eyes off Bubbles, which is what makes you want automation. Automation reaches into the junkyard so you can see it working from there: the conveyor starts in the junkyard and runs through the doorway, and the coin tube runs overhead.
+**One workshop, one camera.** The junkyard and the mint room are side by side with no separate screens. The junkyard is the main screen. When your hand goes through the doorway the camera slides partway toward the mint room, further the deeper you go, and settles back when you return. The junkyard and Bubbles stay in view the whole time, but working the machine pulls your hand away from him, which is what makes you want automation. Automation reaches into the junkyard so you can see it working from there: the conveyor starts in the junkyard and runs through the doorway, and the coin tube runs overhead.
 
 1. Order junk, from the free rusted heap up to premium crates.
 2. Smash junk and junkbots in the junkyard.
