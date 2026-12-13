@@ -195,21 +195,33 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
 
 ### 1.7 Orders and the gate signpost (review)
 
-- [ ] **Depends on:** 1.6.
-- [ ] **Files:** `features/orders/{orders.gd,order_def.gd}`, `features/upgrades/signpost.gd` (the signpost actor, shared with milestone 4), `ui/signpost_panel.gd`, `data/orders/{rusted_heap,used_junk}.tres`, `tests/unit/test_orders.gd`, `tests/selfplay/scenarios/order.gd`.
-- [ ] **The change:**
+- [x] **Depends on:** 1.6.
+- [x] **Files:** `features/orders/{orders.gd,order_def.gd}`, `features/upgrades/signpost.gd` (the signpost actor, shared with milestone 4), `ui/signpost_panel.gd`, `data/orders/{rusted_heap,used_junk}.tres`, `tests/unit/test_orders.gd`, `tests/selfplay/scenarios/order.gd`.
+- [x] **The change:**
   - A signpost by the yard gate. Clicking it opens the order list beside it.
   - `Orders.order(def)` spends the price, rolls the contents with `run.rng` and spawns them in a drop animation.
   - The rusted heap is free and recharges.
   - Orders refuse unless `flow.allows(ORDER)`.
-- [ ] **What you see:** click the gate signpost, pick the rusted heap, and junk drops into the yard.
-- [ ] **Unit:**
+- [x] **What you see:** click the gate signpost, pick the rusted heap, and junk drops into the yard.
+- [x] **Unit:**
   - The same seed gives the same contents.
   - The rusted heap refuses while it recharges.
   - An order you can't afford changes nothing.
-- [ ] **Live:** `--selfplay=order --seed=3` clicks the signpost and picks the rusted heap through the UI. It passes when junk lands within 2 seconds, with a count inside the order's range. A second click before the recharge is refused.
-- [ ] **Perf:** not applicable.
+- [x] **Live:** `--selfplay=order --seed=3` clicks the signpost and picks the rusted heap through the UI. It passes when junk lands within 2 seconds, with a count inside the order's range. A second click before the recharge is refused.
+- [x] **Perf:** not applicable.
 - [ ] **Review:** opening the panel beside the signpost reads clearly from the camera.
+- **Built Dec 13, 2026, waiting for review.** Evidence:
+  - Unit runner: `38 passed`. Five order tests cover seeded contents, the heap's recharge, an unaffordable order, refusal outside Playing, and spending cash.
+  - `order --seed=3` passes at speed 1 and speed 8. It clicks the signpost and the panel's button with real mouse events. The junk lands 0.63 s after the order (3 pieces, in range 3 to 5), and the second click during the recharge is refused.
+  - Without the recharge check, `order` fails with 3 → 7 pieces. Without the glove's check for UI under the pointer, it fails because the panel clicks swing the mallet.
+
+  Notes:
+  - `RunState.orders` keeps one cooldown per order id in place of `heap_charge`. Any order with a recharge works the same way, and saves check the ids against the catalog.
+  - The glove sends a click to the UI under the pointer first, then to a signpost hit by the camera ray, and only then swings.
+  - The panel opens on the signpost's left, so it never covers the delivery pad on the right.
+  - The signpost and the pad sit forward of the gate, so the camera sees them.
+  - Self-play clicks move the mouse, press and release, each on its own drawn frame. At speed 8, a press and its release in one frame never reached the button.
+  - Every self-play window now stays on top while it runs. `boot` fails, rather than passing, when no frames were drawn. That happens when the window is on another desktop.
 
 ### 1.8 Scrap field: bursts
 

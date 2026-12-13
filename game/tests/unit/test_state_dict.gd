@@ -27,7 +27,7 @@ func _sample_run() -> RunState:
 	s.machine.hopper[&"tin"] = 40
 	s.machine.batch[&"tin"] = 10
 	s.machine.melt_left = 1.25
-	s.orders.heap_charge = 0.6
+	s.orders.cooldowns[&"rusted_heap"] = 12.5
 	s.goal = RunState.Goal.BOSS_WAITING
 	return s
 
@@ -71,7 +71,7 @@ func test_bad_numbers_are_clamped() -> void:
 	var d := {
 		"wallet": {"coins": -50.0, "cash": "lots"},
 		"upgrade_levels": {"melt_speed": 99},
-		"orders": {"heap_charge": 7.0},
+		"orders": {"cooldowns": {"rusted_heap": 99999.0, "gone": 3.0}},
 		"goal": "exploded",
 	}
 	var warnings: Array[String] = []
@@ -79,7 +79,8 @@ func test_bad_numbers_are_clamped() -> void:
 	expect(s.wallet.coins == 0.0, "negative coins clamped to 0: %s" % s.wallet.coins)
 	expect(s.wallet.cash == 0.0, "a string for cash becomes 0: %s" % s.wallet.cash)
 	expect(s.upgrade_levels[&"melt_speed"] == 5, "level clamped to max_level 5: %s" % s.upgrade_levels[&"melt_speed"])
-	expect(s.orders.heap_charge == 1.0, "heap charge clamped to 1: %s" % s.orders.heap_charge)
+	expect(s.orders.cooldowns[&"rusted_heap"] == 3600.0, "cooldown clamped to an hour: %s" % s.orders.cooldowns)
+	expect(not s.orders.cooldowns.has(&"gone"), "unknown order dropped")
 	expect(s.goal == RunState.Goal.NOT_BOUGHT, "unknown goal falls back")
 
 

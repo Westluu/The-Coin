@@ -68,10 +68,10 @@ func _ready() -> void:
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	if not args.has("sound"):
 		AudioServer.set_bus_mute(0, true)
-	if _shots != "":
-		# macOS doesn't draw covered windows, so keep this one on top.
-		get_window().always_on_top = true
-		DisplayServer.window_move_to_foreground()
+	# macOS doesn't draw covered windows, and screenshots and frame costs need drawn
+	# frames, so the self-play window stays on top while it runs.
+	get_window().always_on_top = true
+	DisplayServer.window_move_to_foreground()
 	await get_tree().process_frame
 	_scenario.world = get_tree().current_scene
 	_scenario.start()

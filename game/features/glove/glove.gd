@@ -51,7 +51,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	var active := Controls.mapping == Controls.Mapping.GLOVE
 	if active and Input.is_action_just_pressed("smash"):
-		swing()
+		_click()
 	_t += delta
 	if not _hit_done and _t >= SWING_DOWN:
 		_hit_done = true
@@ -80,6 +80,19 @@ func _process(delta: float) -> void:
 	_swing.position.y = GRIP.y + lift
 	var pulse := 1.12 if _t < 0.25 else 1.0
 	_ring.scale = Vector3(pulse, 0.05, pulse)
+
+
+## A click goes to the UI under the pointer, then to a signpost, and only then swings.
+func _click() -> void:
+	if get_viewport().gui_get_hovered_control() != null:
+		return
+	var ray := Controls.pointer_ray()
+	for node in get_tree().get_nodes_in_group(&"signposts"):
+		var signpost := node as Signpost
+		if signpost.hit_by_ray(ray[0], ray[1]):
+			signpost.press()
+			return
+	swing()
 
 
 ## Starts a swing, unless one is still coming down or just landed.

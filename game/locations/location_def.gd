@@ -6,3 +6,4 @@ extends Resource
 @export var title: String
 @export var scene: PackedScene  ## root is a Run
 @export var starting_cash := 0.0
+@export var orders: Array[OrderDef] = []  ## in the order the gate signpost lists them

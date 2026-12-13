@@ -172,7 +172,7 @@ stateDiagram-v2
 | Upgrade levels, automation | Run | Kept | Kept | Reset | Saved |
 | Tank hearts | Run | Repaired for free | Back to what they were before the fight | Full, in the new tank | Saved |
 | Hopper and current batch | Run | Kept | Kept | Reset | Saved |
-| Order timers, rusted heap charge | Run | Kept | Kept | Reset | Saved |
+| Order cooldowns | Run | Kept | Kept | Reset | Saved |
 | Goal progress | Run | Kept | Boss waiting | Not bought, for the next tank | Saved |
 | Junk, scrap, bots, coin pickups in the yard | Moment | Cleared | Cleared at BossIntro | Cleared | Not saved |
 | Tanks reached, decorations, lifetime stats | Profile | Kept | Kept | Kept, plus the boss's trophy and any decorations bought | Saved |
@@ -357,7 +357,7 @@ All money. The skeleton's `Economy`, moved into the run.
 
 Buying junk and dropping deliveries into the yard.
 
-- **Owns:** `RunState.orders`: the rusted heap's charge and when each order may next be bought.
+- **Owns:** `RunState.orders`: `cooldowns`, the seconds left before each order with a recharge (such as the rusted heap) can be bought again.
 - **Reads:** `LocationDef.orders: Array[OrderDef]`. Stat `AUTO_ORDER`.
 - **Interface:** `can_order(def) -> bool`. `order(def) -> bool`, which spends the price, rolls the contents and asks `Yard` and `Bots` to spawn them. Signal `delivered(def)`.
 - **Events:** `order_placed(def)`, `delivery_landed(def, at)`.
@@ -623,7 +623,7 @@ When a playtest finds a new rule like these, it goes into this script, not into 
     "upgrade_levels": { "melt_speed": 3, "robot_vacuum": 1 },
     "tank": { "hearts": 5 },
     "machine": { "hopper": { "tin": 40, "copper": 12 }, "batch": {}, "melt_left": 0.0 },
-    "orders": { "heap_charge": 0.6, "ready_at": { "used_junk": 12.5 } },
+    "orders": { "cooldowns": { "rusted_heap": 12.5 } },
     "goal": "not_bought"
   }
 }

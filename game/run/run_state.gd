@@ -33,7 +33,7 @@ class TankState:
 
 
 class OrdersState:
-	var heap_charge := 0.0  ## 0 to 1; the rusted heap is free when full
+	var cooldowns: Dictionary[StringName, float] = {}  ## order id -> seconds until it can be bought again
 
 
 func to_dict() -> Dictionary:
@@ -48,7 +48,7 @@ func to_dict() -> Dictionary:
 			"batch": _string_keys(machine.batch),
 			"melt_left": machine.melt_left,
 		},
-		"orders": {"heap_charge": orders.heap_charge},
+		"orders": {"cooldowns": _string_keys(orders.cooldowns)},
 		"goal": (Goal.keys()[goal] as String).to_lower(),
 	}
 
@@ -73,7 +73,13 @@ static func from_dict(d: Dictionary, catalog: CatalogScript, warnings: Array[Str
 	s.machine.hopper = _metal_units(Parse.dict(m, "hopper"), catalog, warnings)
 	s.machine.batch = _metal_units(Parse.dict(m, "batch"), catalog, warnings)
 	s.machine.melt_left = Parse.number(m, "melt_left", 0.0, 0.0, 3600.0)
-	s.orders.heap_charge = Parse.number(Parse.dict(d, "orders"), "heap_charge", 0.0, 0.0, 1.0)
+	var cooldowns := Parse.dict(Parse.dict(d, "orders"), "cooldowns")
+	for key: Variant in cooldowns:
+		var id := StringName(str(key))
+		if not catalog.has_order(id):
+			Parse.warn(warnings, "dropped unknown order %s" % id)
+			continue
+		s.orders.cooldowns[id] = Parse.number(cooldowns, key, 0.0, 0.0, 3600.0)
 	var goal_name := Parse.text(d, "goal", "not_bought").to_upper()
 	if Goal.has(goal_name):
 		s.goal = Goal[goal_name]

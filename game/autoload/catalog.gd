@@ -46,6 +46,14 @@ func junk(id: StringName) -> JunkDef:
 	return _find("JunkDef", id)
 
 
+func order(id: StringName) -> OrderDef:
+	return _find("OrderDef", id)
+
+
+func has_order(id: StringName) -> bool:
+	return _by_type.get("OrderDef", {}).has(id)
+
+
 func has_metal(id: StringName) -> bool:
 	return _by_type.get("MetalDef", {}).has(id)
 

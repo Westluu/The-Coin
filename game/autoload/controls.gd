@@ -54,6 +54,16 @@ func aim() -> Vector3:
 	return Vector3(clampf(p.x, -YARD_LIMIT.x, YARD_LIMIT.x), 0.0, clampf(p.z, -YARD_LIMIT.y, YARD_LIMIT.y))
 
 
+## A ray from the camera through the pointer, or toward the scripted aim when set:
+## [origin, direction]. Signposts are clicked by this ray, not by the ground point.
+func pointer_ray() -> Array[Vector3]:
+	if camera == null:
+		return [Vector3.ZERO, Vector3.DOWN]
+	if scripted_aim != Vector3.INF:
+		return [camera.global_position, (scripted_aim - camera.global_position).normalized()]
+	return [camera.project_ray_origin(pointer), camera.project_ray_normal(pointer)]
+
+
 ## WASD as a direction on the ground (x right, z toward the camera), length <= 1.
 func move_vector() -> Vector3:
 	var v := Input.get_vector("move_left", "move_right", "move_up", "move_down")

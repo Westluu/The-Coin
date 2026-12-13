@@ -36,7 +36,9 @@ func check() -> Array[String]:
 		out.append("no Run in the tree")
 	if Catalog.metals().is_empty():
 		out.append("Catalog has no metals")
-	if percentile(_frames, 0.95) > P95_LIMIT_MS:
+	if _frames.size() < 60:
+		out.append("only %d frames measured; was the window hidden?" % _frames.size())
+	elif percentile(_frames, 0.95) > P95_LIMIT_MS:
 		out.append("frame cost p95 %.2f ms is over %.1f ms" % [percentile(_frames, 0.95), P95_LIMIT_MS])
 	return out
 

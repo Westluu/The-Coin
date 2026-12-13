@@ -8,3 +8,5 @@ signal money_changed(currency: Price.Currency, amount: float, delta: float, sour
 signal smashed(at: Vector3, things_hit: int, combo: int)
 signal junk_hit(kind: StringName, at: Vector3, broke: bool)
 signal scrap_burst(at: Vector3, metal: MetalDef, units: int)
+signal order_placed(order: OrderDef)
+signal delivery_landed(order: OrderDef, at: Vector3)

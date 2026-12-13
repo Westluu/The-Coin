@@ -2,6 +2,9 @@
 
 [ext_resource type="Script" path="res://locations/location_def.gd" id="1"]
 [ext_resource type="PackedScene" path="res://locations/basement/basement.tscn" id="2"]
+[ext_resource type="Script" path="res://features/orders/order_def.gd" id="3"]
+[ext_resource type="Resource" path="res://data/orders/rusted_heap.tres" id="4"]
+[ext_resource type="Resource" path="res://data/orders/used_junk.tres" id="5"]
 
 [resource]
 script = ExtResource("1")
@@ -9,3 +12,4 @@ id = &"basement"
 title = "The Basement"
 scene = ExtResource("2")
 starting_cash = 20.0
+orders = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5")])

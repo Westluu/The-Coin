@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="OrderDef" format=3]
+
+[ext_resource type="Script" path="res://features/orders/order_def.gd" id="1"]
+[ext_resource type="Script" path="res://features/orders/weighted_junk.gd" id="2"]
+[ext_resource type="Script" path="res://run/price.gd" id="9"]
+[ext_resource type="Resource" path="res://data/junk/tin_bucket.tres" id="3"]
+[ext_resource type="Resource" path="res://data/junk/old_cog.tres" id="4"]
+
+[sub_resource type="Resource" id="price"]
+script = ExtResource("9")
+currency = 1
+amount = 0.0
+
+[sub_resource type="Resource" id="w3"]
+script = ExtResource("2")
+junk = ExtResource("3")
+weight = 3
+
+[sub_resource type="Resource" id="w4"]
+script = ExtResource("2")
+junk = ExtResource("4")
+weight = 2
+
+[resource]
+script = ExtResource("1")
+id = &"rusted_heap"
+title = "Rusted heap"
+price = SubResource("price")
+recharge = 20.0
+junk = Array[ExtResource("2")]([SubResource("w3"), SubResource("w4")])
+junk_count = Vector2i(3, 5)
