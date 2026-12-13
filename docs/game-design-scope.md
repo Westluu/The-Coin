@@ -16,7 +16,7 @@ A chaotic, cute-crook incremental: order junk, smash it, sweep up the scrap, min
 
 ## Core loop and currencies
 
-The loop: order junk → smash it → sweep it to the mint room → net it into the mint machine → it melts and stamps coins → haul them to the casino → gamble → cash → upgrade.
+The loop: order junk → smash it → sweep the scrap onto the conveyor → the mint machine melts it and stamps coins → haul them to the casino → gamble → cash → upgrade.
 
 | Currency | Where it comes from | What it buys | Notes |
 |---|---|---|---|
@@ -24,6 +24,9 @@ The loop: order junk → smash it → sweep it to the mint room → net it into 
 | Cash | Casino winnings | Everything: junk orders, upgrades, repairs, Bubbles' tanks | Safe once banked |
 
 The casino is the only bridge, so it is how you progress. Coin value comes from the metal tier; mint machine upgrades make more coins, faster.
+
+- **Until the casino is built** (decided Dec 13, 2026), a plain fence counter in the workshop turns coins into cash at a fixed rate. The game has both currencies from the first build, so prices and saves never change shape when the casino replaces the counter.
+- **No offline progress** (decided Dec 13, 2026). Saving keeps the workshop as it was, and nothing runs while the game is closed.
 
 ## Goal and story
 
@@ -47,7 +50,9 @@ Bubbles, a smug talking goldfish, saved your life on your first job by knocking 
 
 One view for the whole game: an angled top-down look at the workshop, with your cursor or finger as a giant hand that acts anywhere instantly.
 
-- No walking character to steer. The crook is visible, runs to where you work and acts out what your hand does, then moves up to a boss chair as bots take over.
+**The look (decided Dec 12, 2026):** bright, chunky low-poly 3D, seen from a tilted perspective camera. Scenery comes from free CC0 model packs (Kenney); Bubbles, the glove and the bots are built from simple shapes so they have character. Everything is flat-shaded with soft shadows and warm light. The hand is a floating cartoon glove with a mallet, with no arm, so it never hides the yard. See the [concepts](art-concepts/) and the [low-poly 3D prototype](../prototypes/lowpoly-3d/).
+
+- No walking character to steer, and no crook on screen: the giant hand is you. (A visible crook who mimed the hand was tried in the art pass and removed, Dec 8, 2026.)
 - Zoom, not a different view, for the big hits: zoom in on the junkyard or the mint machine's press from the same angle, pull out to see everything.
 - Fights happen on the same map, in the workshop or the junkyard out back. No separate arena.
 - Edge alerts while zoomed in ("vacuum-bot heading for the pile"), one tap to jump there.
@@ -55,14 +60,14 @@ One view for the whole game: an angled top-down look at the workshop, with your 
 
 ## Stations and flow
 
-Two rooms and one machine: smash junk in the junkyard, sweep the scrap into the mint room, net it into the mint machine, which melts it and stamps the coins by itself. The furnace and stamp press are now one machine.
+One yard and one machine: smash junk in the junkyard and sweep the scrap onto the conveyor, which carries it into the mint machine; the machine melts it and stamps the coins by itself. The furnace and stamp press are one machine. (Until Dec 12, 2026 this was two rooms with a net step; see the open questions.)
 
-**One workshop, one camera.** The junkyard and the mint room are side by side with no separate screens. The junkyard is the main screen. When your hand goes through the doorway the camera slides partway toward the mint room, further the deeper you go, and settles back when you return. The junkyard and Bubbles stay in view the whole time, but working the machine pulls your hand away from him, which is what makes you want automation. Automation reaches into the junkyard so you can see it working from there: the conveyor starts in the junkyard and runs through the doorway, and the coin tube runs overhead.
+**One workshop, one camera.** The yard, Bubbles and the mint machine share one view, with no separate screens. The machine stands at the edge of the yard with its conveyor reaching in, so feeding it still pulls your hand away from Bubbles, which is what makes you want automation. Automation is visible from the same view: the robot vacuum delivers to the conveyor, and the coin tube runs overhead.
 
 1. Order junk, from the free rusted heap up to premium crates.
 2. Smash junk and junkbots in the junkyard.
-3. Sweep the scrap into the mint room with big, generous swipes.
-4. Net the scrap into the mint machine's hopper.
+3. Sweep the scrap onto the conveyor with big, generous swipes (hold the right mouse button for the broom; the left button only smashes).
+4. The conveyor carries it into the mint machine's hopper.
 5. The machine melts it in a few seconds while you go smash the next batch.
 6. Ding: the press stamps the batch into coins by itself, and they fly onto the coin pile.
 7. Haul the coins to the casino and gamble them into cash.
@@ -72,7 +77,7 @@ Two rooms and one machine: smash junk in the junkyard, sweep the scrap into the 
 |---|---|---|
 | Ordering junk | Pick an order each time | Auto-ordering on a schedule |
 | Sweeping | Drag to sweep | Robot vacuum |
-| Loading the machine | Net scrap into the hopper | Conveyor belt into the machine |
+| Loading the machine | Sweep scrap onto the conveyor | Robot vacuum, then a scrap chute |
 | Coins to the casino | Drag a coin bag | Coin cart, then pneumatic tube |
 
 - Processing time stays short: 5 to 10 seconds per batch early on, faster with upgrades, and there is always something else to do meanwhile. Never idle waiting.
@@ -163,6 +168,18 @@ Bubbles' current tank sits on a stand on the map, and every bot goes after it. I
 
 The tank has 3 hearts. Most attacks cost a heart; a rusted bot's tap costs half a heart. Every hit cracks it, and Bubbles panics a little more. Cracks don't mend on their own: fixing a heart costs cash. At 0 hearts the tank breaks and the game is over. Nobody dies: Bubbles flops on the floor, furious with you.
 
+**What game over costs** (decided Dec 13, 2026): the coin pile. Coins not yet taken to the casino scatter and are lost. Cash, upgrades and automation stay, the yard is cleared, and the tank is repaired for free. This follows the rule that cash is safe once banked.
+
+## Upgrades
+
+Tried in the [art pass](../prototypes/art-pass/) (Dec 8, 2026), with coins standing in for cash.
+
+- **Where you buy:** anything you can upgrade has a signpost with a green arrow next to it. Click the sign and its upgrades open beside it. No shop screen.
+- **Four places:** the mint machine (melt speed, batch size, coin yield, hopper), the tool crate (heavier mallet, bigger mallet, wider broom, bigger net), the doorway for robots (robot vacuum, scrap chute, auto order) and Bubbles' bowl (extra heart, bubble shield, water spit).
+- **Prices:** first price x growth ^ level, as in the [economy notes](development-plan.md#economy-spreadsheet). The full table is in the art pass README.
+- **The goal is on the bowl's sign:** the next tank. Buying it brings the boss.
+- **New rule:** the hopper has a limit, so its upgrade means something.
+
 ## Bosses
 
 Bosses are junkbots with real stakes: your coins, your stations, and above all Bubbles' tank.
@@ -171,6 +188,18 @@ Bosses are junkbots with real stakes: your coins, your stations, and above all B
 - **Bounty bosses** are optional gambles. Order a boss crate with a pot of coins: win and the pot comes back 3 times over, lose and it's gone.
 
 Fight shape: a siren and about 10 seconds to prepare → phase 1 (learn its pattern) → phase 2 (it goes after your stuff) → phase 3 (it goes for the tank) → outcome. A win drops a pile of loot, rare metal and a unique boss part that becomes a special helper. A loss means it escapes with what it grabbed; get it back by paying or in a tougher rematch.
+
+### Boss fights: you steer Bubbles
+
+Tried in the [art pass](../prototypes/art-pass/) (Dec 8, 2026) with The Compactor.
+
+- **In a boss fight you control Bubbles, not the hand.** His bowl hops off the stand and you roll it with **WASD** (Dec 9, 2026: keys only, the mouse no longer steers). One action: a dash (Space), during which nothing can hurt him.
+- **Dodge, then punish.** Every attack shows where it will land a few beats early. The boss is armoured until it wears itself out or crashes, then its mouth hangs open: dash in.
+- **In time with the music.** Every attack lands on a beat. A dash started on the beat does double damage.
+- **Laser volleys** in the style of rhythm bullet-hell games (*Just Shapes & Beats* is the reference): beams from the yard's lamps warn as faint stripes, then fire as a white flash on the first and third beat of each bar, in columns, rows, a cross aimed at Bubbles and a diamond lattice. Afterwards the boss has overheated and its mouth opens.
+- **The bowl's hearts and upgrades carry into the fight**, so preparing in the workshop matters.
+- **Losing costs nothing but the attempt:** the fight starts again.
+- Before this, boss fights were to be played with the hammer hand. Which is better is an open question; the fight is still on the same map, in the junkyard.
 
 ### Example: The Compactor (Hometown)
 
@@ -200,6 +229,7 @@ The only place that takes fake coins. Every game is coin-operated and gives your
 | Roulette | Flick the ball, place bets | High | Mid |
 | High-stakes table | Hit or stand | Win or lose huge | Late |
 
+- **Where it is** (decided Dec 13, 2026): a separate room. The camera moves there and the workshop keeps running, so bots still go for Bubbles' tank while you gamble. Going to the casino is a risk you time, like ordering junk.
 - Your arc: one sticky slot machine in a dive bar → the casino floor → the VIP room → you buy the casino.
 - Automation: coin couriers, a pneumatic coin tube from the press, a crew of grannies feeding the slots, then owning the house edge.
 - **Watch:** simulated gambling can affect age ratings, especially on phone stores.
@@ -212,7 +242,8 @@ The only place that takes fake coins. Every game is coin-operated and gives your
 | Casino suspicion | A second risk meter for little value | Nothing; dropped |
 | Dirty cash and laundering | Three currencies was too many | Coins only work at the casino |
 | Selling to fences | Merged into the casino | Hauling coins to the casino |
-| Third-person character | Walking dead time, hides the chaos, hard on phones | Hand cursor with a visible crook |
+| Third-person character | Walking dead time, hides the chaos, hard on phones | Hand cursor |
+| A visible crook who runs to where you work and mimes the hand | Tried in the art pass and removed (Dec 8, 2026) | The hand alone |
 | Separate views for fights | Two games glued together | One angled top-down view with zoom |
 | Bubbles' bowl following the cursor | Replaced by a better idea | Tank defended on the map |
 | Separate furnace and stamp press, with a pour step | Too many hand-offs for a hand cursor | One mint machine that melts and stamps |
@@ -223,14 +254,19 @@ The only place that takes fake coins. Every game is coin-operated and gives your
 ## Open questions
 
 - [ ] Can the tank be moved any time, or only between fights?
-- [ ] What does game over cost: the whole run, back to the start of the current tank, or something else?
-- [ ] Bosses still go after coins and stations in phase 2; should they go for the tank only, like every other bot?
+- [x] What does game over cost? **The coin pile.** Cash, upgrades and automation stay (decided Dec 13, 2026).
+- [x] Where is the casino? **A separate room; the workshop keeps running** (decided Dec 13, 2026).
+- [x] Two currencies before the casino exists? **Yes, with a fence counter that turns coins into cash at a fixed rate** (decided Dec 13, 2026).
+- [x] Offline progress? **None** (decided Dec 13, 2026).
+- [ ] Bosses still go after coins and stations in phase 2; should they go for the tank only, like every other bot? (In the art pass's boss fight The Compactor only goes for Bubbles.)
+- [x] Boss fights: steering Bubbles with a dash, in time with the music (built in the art pass), or the hammer hand as before? **Steer Bubbles with WASD** (decided Dec 12, 2026). Still needs a playtest.
+- [ ] WASD steering breaks pillar 7 (one mouse or one finger) for boss fights. On a phone it would need a virtual stick, or steering by dragging.
 - [ ] Story bosses only, or bounty bosses too?
 - [ ] Keep the scrap-eater?
-- [ ] 2D or 3D art for the angled top-down view? Depends on team and skills.
-- [ ] Look and era: 1930s cartoon, or something else?
+- [x] 2D or 3D art for the angled top-down view? **Low-poly 3D** with free CC0 model packs (decided Dec 12, 2026, after four [concept mockups](art-concepts/); this replaces the Dec 7 choice of 2D). Being built in the [low-poly 3D prototype](../prototypes/lowpoly-3d/).
+- [x] Look: bright, chunky low-poly 3D (concept B in [art-concepts](art-concepts/)): flat-shaded toy-like models, soft shadows, a tilted camera, cartoon glove and googly-eyed bots. The pixel-art look in the [art pass](../prototypes/art-pass/) was dropped (Dec 12, 2026): the art and characters didn't appeal.
 - [ ] Age-rating impact of simulated gambling on phone stores.
 - [ ] A real name (ideas: Something Fishy, Fishy Business; check Steam).
-- [ ] Is the separate mint room plus net step worth it, or should scrap be swept straight into the hopper?
+- [x] Is the separate mint room plus net step worth it, or should scrap be swept straight into the hopper? **A conveyor:** scrap is swept onto a conveyor that runs into the mint machine; no separate mint-room screen and no net (decided Dec 12, 2026, for the [rewrite](rewrite-plan.md); both rooms fit one view in low-poly 3D).
 - [ ] Keep taming bots into helpers, or use bought machines only?
 - [ ] How long should one batch take in the mint machine?

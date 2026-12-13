@@ -4,6 +4,14 @@ Dec 5, 2026 · @West
 
 Companion to the [Game Design Scope](game-design-scope.md).
 
+## Where we are (Dec 12, 2026)
+
+- **Prototypes 1 to 3 are built,** plus two extra builds: the [art pass](../prototypes/art-pass/) (upgrades, a goal and a boss fight, in pixel art) and the [low-poly 3D prototype](../prototypes/lowpoly-3d/), which settled the look.
+- **Answered by a playtest:** Q3 (stamp timing isn't fun; stamping is automatic). Q12 was checked with a self-playing pacing run, not a person.
+- **Built but not yet playtested by strangers:** Q1, Q2, Q4 to Q8. Their decisions are recorded in the [design scope](game-design-scope.md) and summed up in the [rewrite plan](rewrite-plan.md).
+- **Not built:** Prototype 4 (casino, Q9 and Q10) and Prototype 5 (phone, Q11).
+- **Next:** start the fresh project for the real game, as the code approach below always intended. See the [rewrite plan](rewrite-plan.md). Its milestones lead to the rough 10-minute slice (step 3 below), which is still the point where the whole loop gets playtested.
+
 ## The order of work
 
 Find the fun with rough prototypes first, then make one piece look finished, then turn that piece into the demo. Each step is a playable build, not a task list.
@@ -49,6 +57,8 @@ Five throwaway prototypes, each a few days of greybox (boxes and placeholder sha
 | 4. One casino game | Is the coin pusher fun with your own fake coins? | Testers want to drop "just one more" |
 | 5. Camera | Does the angled top-down view read well on a phone? | All of the above plays comfortably with one finger |
 
+- **The low-poly 3D prototype** (`prototypes/lowpoly-3d`, Dec 12, 2026) replaced the art pass's pixel art with the chosen look: bright low-poly 3D from free CC0 model packs. It has smashing bots, coins and the bowl so far.
+- **The art pass** (`prototypes/art-pass`, Dec 7 to 8, 2026) is a sixth build outside this table. It began as Prototype 3 with pixel art, to settle the look, and now also has upgrades, a goal (buy the aquarium) and a boss fight where you steer Bubbles. It is the nearest thing to the rough slice so far, without the casino. Its pacing was checked with a self-playing run (Q12): first upgrade in the first minute, the robot vacuum at about 5 minutes. Nobody has playtested it yet.
 - Placeholder art only. Nothing in a prototype is kept.
 - Prototypes can be in any tool, but Godot makes sense since it's the planned engine.
 - If a prototype fails, change the design, not the test. That's the point of doing it cheaply.
@@ -61,7 +71,7 @@ Prototype code is throwaway: prove the questions fast, then start a fresh projec
 |---|---|
 | Prototypes | Fast and messy, in Godot, tuning numbers exposed, git, thrown away |
 | Technical tests | Small separate experiments on the risky tech |
-| Before the vertical slice | Design the architecture, start a fresh project |
+| Before the vertical slice | Design the architecture, start a fresh project (now: see the [rewrite plan](rewrite-plan.md); started before the rough slice, so the slice is built in the real project) |
 | Vertical slice onward | Clean code, built to last |
 
 Habits worth keeping even in prototypes:
@@ -77,6 +87,7 @@ Technical tests to run alongside the prototypes:
 - Thousands of physics coins on a phone, settling into a single pile shape
 - Many junkbots plus physics scrap at once without slowdown
 - Very large numbers: GDScript's floats top out around 10^308, so decide early whether you need a big-number approach
+- Low-poly 3D on a phone: the Mobile renderer with shadows, glass and hundreds of scrap pieces
 
 Architecture to design before the vertical slice:
 

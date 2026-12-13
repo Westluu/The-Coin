@@ -1,0 +1,11 @@
+Music by Juhani Junkala, from the pack "4 Chiptunes (Adventure)":
+https://opengameart.org/content/4-chiptunes-adventure
+
+Released by the author under CC0 (public domain):
+https://creativecommons.org/publicdomain/zero/1.0/
+
+  boss_fight.ogg   "3. Boss Fight"   174 beats per minute, 208 beats, loops
+  workshop.ogg     "1. Stage 1"      140 beats per minute, 96 beats, loops
+
+The author's note in the pack: "These music tracks have been released under
+CC0 creative commons license. You can do anything you want with these tunes."

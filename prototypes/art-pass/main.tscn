@@ -1,0 +1,112 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://main.gd" id="1_main"]
+[ext_resource type="Script" path="res://floor.gd" id="2_floor"]
+[ext_resource type="Script" path="res://hand.gd" id="3_hand"]
+[ext_resource type="Script" path="res://camera.gd" id="4_camera"]
+[ext_resource type="Script" path="res://sfx.gd" id="5_sfx"]
+[ext_resource type="Script" path="res://game.gd" id="6_game"]
+
+[node name="Game" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("6_game")
+
+[node name="View" type="SubViewportContainer" parent="."]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+stretch = true
+stretch_shrink = 2
+
+[node name="World" type="SubViewport" parent="View"]
+handle_input_locally = false
+snap_2d_transforms_to_pixel = true
+canvas_item_default_texture_filter = 0
+size = Vector2i(640, 360)
+render_target_update_mode = 4
+
+[node name="Main" type="Node2D" parent="View/World"]
+script = ExtResource("1_main")
+
+[node name="Floor" type="Node2D" parent="View/World/Main"]
+script = ExtResource("2_floor")
+
+[node name="Junk" type="Node2D" parent="View/World/Main"]
+y_sort_enabled = true
+
+[node name="Camera" type="Camera2D" parent="View/World/Main"]
+position = Vector2(-500, 0)
+zoom = Vector2(0.4, 0.4)
+script = ExtResource("4_camera")
+
+[node name="Hand" type="Node2D" parent="View/World/Main"]
+z_index = 20
+script = ExtResource("3_hand")
+
+[node name="Sfx" type="Node" parent="View/World/Main"]
+script = ExtResource("5_sfx")
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="Alarm" type="ColorRect" parent="UI"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(1, 0.1, 0.05, 0)
+
+[node name="Lose" type="Label" parent="UI"]
+visible = false
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 110.0
+offset_bottom = 290.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 32
+theme_override_colors/font_color = Color(1, 0.86, 0.47, 1)
+theme_override_colors/font_outline_color = Color(0.17, 0.09, 0.11, 1)
+theme_override_constants/outline_size = 12
+text = ""
+horizontal_alignment = 1
+
+[node name="Status" type="Label" parent="UI"]
+offset_left = 16.0
+offset_top = 108.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_outline_color = Color(0.17, 0.09, 0.11, 1)
+theme_override_constants/outline_size = 8
+text = ""
+
+[node name="Help" type="Label" parent="UI"]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -264.0
+offset_bottom = -12.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.99, 0.94, 0.84, 1)
+theme_override_colors/font_outline_color = Color(0.17, 0.09, 0.11, 1)
+theme_override_constants/outline_size = 6
+text = "Junkyard: left click smash · fast swipe smash · hold RIGHT button to sweep (B keeps the broom out)
+Mint room: hold to net scrap, let go over the hopper · tap the machine to melt early
+Bubbles: junk comes only when you order it (top) · sleeping bots twitch, wake, go for his bowl
+3 hearts · click the wrench sign to fix a crack · drag the bowl while no bot is awake
+Upgrades: click a green arrow sign (mint machine, tool crate, doorway, bowl) · Esc closes
+Goal: buy the AQUARIUM at the bowl's sign, then beat the boss (F2 skips to the boss, F3 leaves it one hit)
+Go through the doorway to see the mint room
+Keys: 1 2 3 order · R restart · T move tank any time · D chute · V vacuum · N night
+H S F C M juice and sound · F1 hide this"
