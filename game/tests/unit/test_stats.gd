@@ -62,3 +62,18 @@ func test_price_grows_per_level() -> void:
 	expect(is_equal_approx(at.amount, 337.5), "100 × 1.5^3: %s" % at.amount)
 	expect(at.currency == Price.Currency.CASH, "currency kept")
 	expect(is_equal_approx(p.at_level(1.5, 0).amount, 100.0), "level 0 is the first price")
+
+
+func test_rebuild_signals_only_changed_stats() -> void:
+	var base: Dictionary[Stat.Id, float] = {Stat.Id.MELT_TIME: 4.0, Stat.Id.HOPPER_CAPACITY: 30.0}
+	var upgrades: Array[UpgradeDef] = [
+		_upgrade(&"hopper", [_effect(Stat.Id.HOPPER_CAPACITY, StatEffect.Op.ADD, 10.0)]),
+	]
+	var stats := Stats.new()
+	stats.rebuild(base, {}, upgrades, [])
+	var heard: Array[Stat.Id] = []
+	stats.changed.connect(func(id: Stat.Id) -> void: heard.append(id))
+	stats.rebuild(base, {&"hopper": 2}, upgrades, [])
+	expect(heard == [Stat.Id.HOPPER_CAPACITY], "only HOPPER_CAPACITY changed: %s" % [heard])
+	expect(is_equal_approx(stats.value(Stat.Id.HOPPER_CAPACITY), 50.0), "hopper is 50")
+	expect(is_equal_approx(stats.value(Stat.Id.MELT_TIME), 4.0), "melt unchanged")

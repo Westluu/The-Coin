@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="MetalDef" format=3]
+
+[ext_resource type="Script" path="res://features/scrap/metal_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tin"
+coin_value = 1.0
+color = Color(0.72, 0.74, 0.76, 1)
+stamp_sound = &"stamp_tin"

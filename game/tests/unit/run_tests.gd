@@ -35,5 +35,6 @@ func _init() -> void:
 			else:
 				failed += 1
 				print("FAIL %s.%s: %s" % [file.get_basename(), name, "; ".join(suite.failures)])
+		suite.after_all()
 	print("%d passed, %d failed" % [passed, failed])
 	quit(1 if failed > 0 else 0)

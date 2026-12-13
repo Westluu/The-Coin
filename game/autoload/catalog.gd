@@ -10,7 +10,19 @@ var problems: Array[String] = []
 
 
 func _ready() -> void:
-	for res in load_folder(DATA):
+	load_data(DATA)
+	if OS.is_debug_build():
+		var validator: GDScript = load("res://tools/validate_data.gd")
+		problems = validator.check(DATA)
+		for problem in problems:
+			push_error("data: " + problem)
+
+
+## Loads every definition under `folder`. Tests call this with a fixture folder.
+func load_data(folder: String) -> void:
+	_by_type.clear()
+	_stat_bases = {}
+	for res in load_folder(folder):
 		if res is StatBases:
 			_stat_bases = (res as StatBases).base
 		elif "id" in res:
@@ -18,11 +30,6 @@ func _ready() -> void:
 			if not _by_type.has(type):
 				_by_type[type] = {}
 			_by_type[type][res.get("id")] = res
-	if OS.is_debug_build():
-		var validator: GDScript = load("res://tools/validate_data.gd")
-		problems = validator.check(DATA)
-		for problem in problems:
-			push_error("data: " + problem)
 
 
 func metal(id: StringName) -> MetalDef:
@@ -33,6 +40,14 @@ func metals() -> Array[MetalDef]:
 	var out: Array[MetalDef] = []
 	out.assign(_by_type.get("MetalDef", {}).values())
 	return out
+
+
+func has_metal(id: StringName) -> bool:
+	return _by_type.get("MetalDef", {}).has(id)
+
+
+func has_upgrade(id: StringName) -> bool:
+	return _by_type.get("UpgradeDef", {}).has(id)
 
 
 func upgrade(id: StringName) -> UpgradeDef:

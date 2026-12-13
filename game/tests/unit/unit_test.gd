@@ -11,6 +11,11 @@ func before_each() -> void:
 	pass
 
 
+## Free any Node the suite made: Nodes aren't reference counted.
+func after_all() -> void:
+	pass
+
+
 func expect(ok: bool, why: String) -> void:
 	checks += 1
 	if not ok:

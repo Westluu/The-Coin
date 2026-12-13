@@ -81,18 +81,25 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
 
 ### 1.3 Run state, wallet and stats
 
-- [ ] **Depends on:** 1.2.
-- [ ] **Files:** `run/run_state.gd`, `run/profile_state.gd`, `run/wallet.gd`, `run/stats.gd` (gains the values held for one run and the `changed` signal), `tests/unit/test_wallet.gd`, `tests/unit/test_state_dict.gd`.
-- [ ] **The change:** plain-data state with `to_dict()` and `from_dict()`. `from_dict` clamps numbers and drops unknown ids. `Wallet` with `can_afford`, `spend`, `add` and `lose_coin_pile` (architecture 7.4).
-- [ ] **What you see:** nothing new on screen.
-- [ ] **Unit:**
+- [x] **Depends on:** 1.2.
+- [x] **Files:** `run/run_state.gd`, `run/profile_state.gd`, `run/wallet.gd`, `run/stats.gd` (gains the values held for one run and the `changed` signal), `tests/unit/test_wallet.gd`, `tests/unit/test_state_dict.gd`.
+- [x] **The change:** plain-data state with `to_dict()` and `from_dict()`. `from_dict` clamps numbers and drops unknown ids. `Wallet` with `can_afford`, `spend`, `add` and `lose_coin_pile` (architecture 7.4).
+- [x] **What you see:** nothing new on screen.
+- [x] **Unit:**
   - `spend` refuses when you can't afford it and changes nothing.
   - A price in coins never takes cash.
   - `lose_coin_pile` leaves cash unchanged.
   - `from_dict(to_dict(state))` equals `state`.
   - An unknown upgrade id in a dictionary is dropped with a warning.
-- [ ] **Live:** not applicable. Logic only, and no scene uses it yet. The first live use is 1.4.
-- [ ] **Perf:** not applicable.
+- [x] **Live:** not applicable. Logic only, and no scene uses it yet. The first live use is 1.4.
+- [x] **Perf:** not applicable.
+- **Done Dec 13, 2026.** Evidence: unit runner `21 passed, 0 failed`, with no leaks at exit. Removing the affordability check from `spend` fails 2 wallet tests. `boot` still passes. Additions:
+  - `run/parse.gd` reads untrusted dictionaries. A wrong type falls back to a default, and numbers are finite and clamped.
+  - `RunState` holds the whole run part of the save shape in architecture 8.4, except `orders.ready_at`, which waits for `OrderDef` in 1.7. The seed field is `rng_seed`, because `seed` shadows a GDScript function.
+  - `ProfileState` keeps decoration ids as written until `DecorationDef` exists in milestone 4.
+  - `Catalog.load_data(folder)` lets tests load a fixture folder.
+  - `Wallet` emits its own `changed` signal. The `money_changed` event comes with `Events` in 1.4.
+  - Unit suites get `after_all()` to free the Nodes they make.
 
 ### 1.4 Game, Flow, Run and the basement (review)
 
