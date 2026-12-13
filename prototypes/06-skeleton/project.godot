@@ -1,0 +1,35 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+
+config/name="Counterfeit Coin Workshop"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7", "Forward Plus")
+
+[autoload]
+
+Events="*res://autoload/events.gd"
+Economy="*res://autoload/economy.gd"
+Controls="*res://autoload/controls.gd"
+Sfx="*res://autoload/sfx.gd"
+Music="*res://autoload/music.gd"
+Debug="*res://autoload/debug.gd"
+SelfPlay="*res://tests/selfplay/runner.gd"
+
+[debug]
+
+gdscript/warnings/untyped_declaration=1
+gdscript/warnings/inferred_declaration=0
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="mobile"
+anti_aliasing/quality/msaa_3d=2
+environment/defaults/default_clear_color=Color(0.53, 0.75, 0.93, 1)

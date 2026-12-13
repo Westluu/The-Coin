@@ -48,16 +48,17 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
 
 ### 1.1 Fresh project, assets carried over
 
-- [ ] **Depends on:** nothing.
-- [ ] **Files:** move `game/` to `prototypes/06-skeleton/` as reference. New `game/project.godot`, `game/main.tscn`, `game/art/`, `game/audio/`, `game/tests/unit/run_tests.gd`, `game/tests/selfplay/{runner,scenario}.gd`, `game/tests/selfplay/scenarios/boot.gd`, `game/.gitignore`.
-- [ ] **The change:** an empty Godot 4.7 project with the folder layout of architecture section 8.9. It has:
+- [x] **Depends on:** nothing.
+- [x] **Files:** move `game/` to `prototypes/06-skeleton/` as reference. New `game/project.godot`, `game/main.tscn`, `game/art/`, `game/audio/`, `game/tests/unit/run_tests.gd`, `game/tests/selfplay/{runner,scenario}.gd`, `game/tests/selfplay/scenarios/boot.gd`, `game/.gitignore`.
+- [x] **The change:** an empty Godot 4.7 project with the folder layout of architecture section 8.9. It has:
   - the physics tick at 60, and typed-declaration warnings turned into errors;
   - the Kenney models, shaders, environment, sound and music copied in with their licences;
   - the unit test runner and the self-play runner, ported from the skeleton. The runner gains `--seed` and `--speed`.
-- [ ] **What you see:** a grey window that opens and closes.
-- [ ] **Unit:** the runner exits 0 with "0 tests".
-- [ ] **Live:** `--selfplay=boot` prints `SELFPLAY PASS` and exits 0. A scenario named `fail_on_purpose`, run once by hand, exits 1. That proves a failure is reported.
-- [ ] **Perf:** not applicable. Nothing runs yet.
+- [x] **What you see:** a grey window that opens and closes.
+- [x] **Unit:** the runner exits 0 with "0 tests".
+- [x] **Live:** `--selfplay=boot` prints `SELFPLAY PASS` and exits 0. A scenario named `fail_on_purpose`, run once by hand, exits 1. That proves a failure is reported.
+- [x] **Perf:** not applicable. Nothing runs yet.
+- **Done Dec 13, 2026.** Evidence: unit runner `0 passed, 0 failed`, exit 0. `boot` passes with 121 ticks at speed 1, 4 and 8. `fail_on_purpose` exits 1. A 16-second run takes 2.5 s at speed 8. Found on the way: `Engine.time_scale` alone lengthens each tick, so `--speed` also raises the tick rate, and the runner fails any run with a tick that isn't 1/60 s.
 
 ### 1.2 Stats, prices, money and the catalog
 
