@@ -44,6 +44,8 @@ Bubbles, a smug talking goldfish, saved your life on your first job by knocking 
 - **The ending:** a giant goldfish in the ocean wearing a tiny crown says "...fine. It'll do."
 - After the ending, prestige keeps going and gets sillier: a moon crater, an ocean on Europa, a galaxy-sized fishbowl.
 - Prestige perks are tank decorations (castle, treasure chest, diver, clam), each a permanent bonus you can see in the tank.
+- **How you get decorations** (decided Dec 13, 2026): each beaten boss leaves a trophy part that becomes a decoration, and you can buy more with cash at the tank's signpost before moving on. Nothing else from the boss's loot carries into the next run.
+- **Losing to a boss** (decided Dec 13, 2026) returns you to the workshop with the boss waiting. A Rematch button replaces the goal on the tank's signpost, so you can earn and upgrade before trying again.
 - Bubbles grows with every tank and comments on everything.
 
 ## Camera and controls
@@ -112,7 +114,7 @@ Ordering junk (cash):
 | Premium crate | Pricey | Gold and platinum, bots that fight back |
 | Mystery dumpster | Gamble | Anything, including a boss |
 
-Quirky junk: shiny variants worth far more, exploding junk that chain-smashes its neighbours, magnetic junk that pulls loose coins. Each tank's city adds local junk (anchors and ship bells at the harbor, broken slot machines at the casino hotel, statues in the park, shipwrecks on the coast).
+Quirky junk: shiny variants worth far more, exploding junk that chain-smashes its neighbours, magnetic junk that pulls nearby scrap into a clump (changed Dec 13, 2026: coins never lie loose on the floor). Each tank's city adds local junk (anchors and ship bells at the harbor, broken slot machines at the casino hotel, statues in the park, shipwrecks on the coast).
 
 ## Junkbots
 

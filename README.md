@@ -7,6 +7,7 @@ Counterfeit Coin Workshop (working title): a chaotic, cute-crook incremental gam
 - [Game Design Scope](docs/game-design-scope.md): what the game is
 - [Development Plan](docs/development-plan.md): the questions to prove with prototypes before full production
 - [Rewrite Plan](docs/rewrite-plan.md): what the prototypes taught us, and how the real game's project is laid out
+- [Architecture](docs/architecture.md): the real game's systems, game flow, data, saving and testing
 - [Art concepts](docs/art-concepts/): the four looks considered; low-poly 3D was chosen
 
 ## Prototypes

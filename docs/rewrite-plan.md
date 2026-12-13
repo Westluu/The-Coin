@@ -50,6 +50,8 @@ Six builds, Dec 4 to 12, 2026. Only one finding comes from a playtest by a perso
 
 ### Folder layout
 
+**Replaced (Dec 13, 2026)** by [architecture.md, section 8.9](architecture.md#89-folder-layout): code is now grouped by feature. The systems, their ownership and the game flow are designed in [architecture.md](architecture.md).
+
 ```
 game/
   project.godot
