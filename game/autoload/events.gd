@@ -1,0 +1,7 @@
+extends Node
+## Signals for observers only: sound, shake, the HUD and self-play (architecture 8.1).
+## No game rule may depend on a listener. Events are past tense. A new event needs a line
+## in the architecture's events table, and is added here when its sender exists.
+
+signal flow_changed(from: Flow.State, to: Flow.State)
+signal money_changed(currency: Price.Currency, amount: float, delta: float, source: StringName)

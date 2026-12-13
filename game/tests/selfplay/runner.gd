@@ -17,6 +17,10 @@ extends Node
 
 const TICKS_PER_SECOND := 60         ## Game ticks per game second, at every speed.
 
+## The scenario has started and the clock runs: Game starts its run on this, so game
+## time and scenario time begin on the same tick at every speed.
+signal started
+
 var active := false
 var run_seed := 1                        ## Read by Game when it starts a run.
 
@@ -27,6 +31,8 @@ var _shots := ""
 var _shot_index := 0
 var _finished := false
 var _wrong_ticks := 0                ## Ticks whose length wasn't 1/60 s.
+var _frame_start_usec := 0
+var _frame_logic_usec := 0
 
 
 func _ready() -> void:
@@ -40,7 +46,12 @@ func _ready() -> void:
 		push_error("no scenario " + path)
 		get_tree().quit(1)
 		return
-	_scenario = load(path).new()
+	var script: GDScript = load(path)
+	if script == null or not script.can_instantiate():
+		print("SELFPLAY FAIL: scenario %s does not compile" % args["selfplay"])
+		get_tree().quit(1)
+		return
+	_scenario = script.new()
 	run_seed = int(args.get("seed", "1"))
 	_shots = args.get("shots", "")
 	# Faster than real time: more ticks per second, each still 1/60 s of game
@@ -50,6 +61,11 @@ func _ready() -> void:
 	Engine.physics_ticks_per_second = TICKS_PER_SECOND * speed
 	Engine.time_scale = speed
 	Engine.max_physics_steps_per_frame = maxi(8, speed * 2)
+	get_tree().physics_frame.connect(_mark_frame_start)
+	get_tree().process_frame.connect(_mark_frame_start)
+	RenderingServer.frame_pre_draw.connect(_frame_logic_done)
+	RenderingServer.frame_post_draw.connect(_frame_drawn)
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	if not args.has("sound"):
 		AudioServer.set_bus_mute(0, true)
 	if _shots != "":
@@ -60,6 +76,28 @@ func _ready() -> void:
 	_scenario.world = get_tree().current_scene
 	_scenario.start()
 	_seconds = float(args.get("seconds", _scenario.seconds))
+	started.emit()
+
+
+## A frame's cost is its CPU work: game code, from the frame's first physics tick (or its
+## process step) until drawing starts, plus the renderer's CPU time. Time between frames
+## won't do: macOS holds vsync on at the driver and the wait for it happens inside drawing.
+## Metal reports no GPU time, so the GPU is not counted.
+func _mark_frame_start() -> void:
+	if _frame_start_usec == 0:
+		_frame_start_usec = Time.get_ticks_usec()
+
+
+func _frame_drawn() -> void:
+	if _frame_start_usec == 0 or _finished or _scenario == null or _scenario.world == null:
+		return
+	var render_ms := RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid())
+	_scenario.frame((_frame_logic_usec - _frame_start_usec) / 1000.0 + render_ms)
+	_frame_start_usec = 0
+
+
+func _frame_logic_done() -> void:
+	_frame_logic_usec = Time.get_ticks_usec()
 
 
 func _physics_process(delta: float) -> void:

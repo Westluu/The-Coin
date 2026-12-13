@@ -331,7 +331,7 @@ The flow state machine of section 4.
 - **Reads:** nothing.
 - **Interface:** `state`. `allows(action: Flow.Action) -> bool`. `go(to: Flow.State)`, which refuses any move not in the diagram. Signal `state_changed(from, to)`.
 - **Events:** `flow_changed(from, to)`.
-- **Notes:** what each state allows is one table in this file: `{ PLAYING: [ORDER, GLOVE, ENTER_CASINO], BOSS_INTRO: [GLOVE], BOSS_FIGHT: [STEER_TANK], ... }`. A move the diagram lacks is a bug, so `go()` asserts.
+- **Notes:** what each state allows is one table in this file: `{ PLAYING: [ORDER, GLOVE, ENTER_CASINO], BOSS_INTRO: [GLOVE], BOSS_FIGHT: [STEER_TANK], ... }`. A move the diagram lacks is a bug, so `go()` reports it with `push_error` and refuses. `Game` forwards `state_changed` to `Events.flow_changed`, so `Flow` itself never touches an autoload and runs in headless tests. Systems follow the same pattern: they send their own signal, and `Run` forwards it to `Events`.
 
 ### 7.3 Run
 

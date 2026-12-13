@@ -103,21 +103,37 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
 
 ### 1.4 Game, Flow, Run and the basement (review)
 
-- [ ] **Depends on:** 1.3.
-- [ ] **Files:** `game.gd`, `flow.gd`, `run/run.gd`, `locations/location_def.gd`, `locations/basement/basement.tscn`, `data/locations/basement.tres`, `data/locations.tres`, `features/tank/{tank.gd,tank.tscn,bubbles.gd}` (look only), `presentation/camera_rig.gd`, `autoload/events.gd`, `tests/unit/test_flow.gd`, `tests/selfplay/scenarios/boot.gd`.
-- [ ] **The change:**
+- [x] **Depends on:** 1.3.
+- [x] **Files:** `game.gd`, `flow.gd`, `run/run.gd`, `locations/location_def.gd`, `locations/basement/basement.tscn`, `data/locations/basement.tres`, `data/locations.tres`, `features/tank/{tank.gd,tank.tscn,bubbles.gd}` (look only), `presentation/camera_rig.gd`, `autoload/events.gd`, `tests/unit/test_flow.gd`, `tests/selfplay/scenarios/boot.gd`.
+- [x] **The change:**
   - `Game` builds a `RunState` for the basement and starts a `Run`.
   - `Flow` goes from Title to Arriving to Playing. Debug builds skip Title when `--selfplay` is set.
   - The basement scene has the yard scenery from the skeleton's `yard.tscn`, the camera, the light and the tank with Bubbles swimming.
   - `Flow` has the full table of what each state allows (architecture 7.2).
-- [ ] **What you see:** the workshop in the low-poly look, with Bubbles swimming.
-- [ ] **Unit:**
+- [x] **What you see:** the workshop in the low-poly look, with Bubbles swimming.
+- [x] **Unit:**
   - Every move in the diagram is accepted.
   - A move not in the diagram, such as Title to BossFight, is refused.
   - `allows(ORDER)` is true only in Playing.
-- [ ] **Live:** `--selfplay=boot --shots=/tmp/m1` reaches Playing within 3 seconds and saves one screenshot. The pass condition is `Flow.state == PLAYING` and the `Run` node exists.
-- [ ] **Perf:** the frame time with the empty workshop, measured over 5 seconds in the `boot` scenario, is printed as the **baseline** for later steps. Fail if the 95th percentile is over 8 ms on this Mac.
+- [x] **Live:** `--selfplay=boot --shots=/tmp/m1` reaches Playing within 3 seconds and saves one screenshot. The pass condition is `Flow.state == PLAYING` and the `Run` node exists.
+- [x] **Perf:** the frame time with the empty workshop, measured over 5 seconds in the `boot` scenario, is printed as the **baseline** for later steps. Fail if the 95th percentile is over 8 ms on this Mac.
 - [ ] **Review:** compare the screenshot with `prototypes/lowpoly-3d`.
+- **Built Dec 13, 2026, waiting for review.** Evidence:
+  - Unit runner: `27 passed, 0 failed`.
+  - `boot` passes and reaches Playing at 1.53 s at speed 1 and at speed 8.
+  - The screenshot matches the prototype's scenery, camera and light.
+  - **Baseline frame cost** on the M4 Mac with the empty workshop: median 1.20 ms, p95 1.43 ms.
+
+  Found on the way:
+  - macOS keeps vsync on at the driver, so the time between frames always reads 16.7 ms. Self-play now measures each frame's CPU work instead: game code up to drawing, plus the renderer's CPU time. Metal reports no GPU time. A test node burning 5 ms a frame reads 5.17 ms.
+  - The run started a frame before the scenario's clock, so the two clocks were out by a different number of ticks at each speed. `Game` now starts the run on `SelfPlay.started`.
+  - A scenario that didn't compile left the game running forever. The runner now exits 1.
+  - `Flow` and `Wallet` send their own signals, and their owners (`Game`, `Run`) forward them to `Events`. That keeps both testable headless, where autoloads don't exist.
+  - `Flow.go` reports a move not in the diagram with `push_error` and returns false, instead of asserting.
+  - Added files:
+    - `locations/location_list.gd` is the type of `data/locations.tres`.
+    - `ui/title.tscn` holds the New game button.
+    - `presentation/shapes.gd` and `presentation/models.gd` are ported from the skeleton.
 
 ### 1.5 Controls and the glove (review)
 

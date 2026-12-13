@@ -1,8 +1,10 @@
 class_name Wallet
 extends Node
 ## All money. The only code that adds to or takes from RunState.wallet.
+## Run forwards `changed` to Events.money_changed, so the wallet runs without the event bus in tests.
 
-signal changed(currency: Price.Currency, amount: float)
+## `amount` is the new total, `delta` the change. `source` names who paid or earned it.
+signal changed(currency: Price.Currency, amount: float, delta: float, source: StringName)
 
 var _state: RunState.WalletState
 
@@ -20,27 +22,28 @@ func can_afford(price: Price) -> bool:
 
 
 ## Takes the price and returns true, or changes nothing and returns false.
-func spend(price: Price) -> bool:
+func spend(price: Price, source := &"spend") -> bool:
 	if not can_afford(price):
 		return false
-	_write(price.currency, amount(price.currency) - price.amount)
+	_write(price.currency, amount(price.currency) - price.amount, source)
 	return true
 
 
-## `source` names who earned it (&"press", &"fence") for self-play's income report (step 1.4 adds the event).
-func add(currency: Price.Currency, delta: float, _source: StringName) -> void:
+## `source` names who earned it (&"press", &"fence"), for self-play's income report.
+func add(currency: Price.Currency, delta: float, source: StringName) -> void:
 	assert(delta >= 0.0, "add takes a positive amount; use spend to take money")
-	_write(currency, amount(currency) + delta)
+	_write(currency, amount(currency) + delta, source)
 
 
 ## Game over: the coin pile is lost, cash is safe.
 func lose_coin_pile() -> void:
-	_write(Price.Currency.COINS, 0.0)
+	_write(Price.Currency.COINS, 0.0, &"coin_pile_lost")
 
 
-func _write(currency: Price.Currency, value: float) -> void:
+func _write(currency: Price.Currency, value: float, source: StringName) -> void:
+	var delta := value - amount(currency)
 	if currency == Price.Currency.COINS:
 		_state.coins = value
 	else:
 		_state.cash = value
-	changed.emit(currency, value)
+	changed.emit(currency, value, delta, source)

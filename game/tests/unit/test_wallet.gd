@@ -25,7 +25,7 @@ func test_spend_takes_the_price() -> void:
 
 func test_spend_refuses_and_changes_nothing() -> void:
 	var heard := []
-	wallet.changed.connect(func(c: Price.Currency, a: float) -> void: heard.append([c, a]))
+	wallet.changed.connect(func(c: Price.Currency, a: float, d: float, src: StringName) -> void: heard.append([c, a, d, src]))
 	expect(not wallet.spend(Price.of(Price.Currency.CASH, 100.01)), "spend more cash than held")
 	expect(state.cash == 100.0 and state.coins == 50.0, "nothing changed")
 	expect(heard.is_empty(), "no changed signal on a refused spend")
@@ -41,10 +41,10 @@ func test_coin_price_never_takes_cash() -> void:
 
 func test_add_and_signal() -> void:
 	var heard := []
-	wallet.changed.connect(func(c: Price.Currency, a: float) -> void: heard.append([c, a]))
+	wallet.changed.connect(func(c: Price.Currency, a: float, d: float, src: StringName) -> void: heard.append([c, a, d, src]))
 	wallet.add(Price.Currency.COINS, 7.5, &"press")
 	expect(is_equal_approx(state.coins, 57.5), "coins after add: %s" % state.coins)
-	expect(heard == [[Price.Currency.COINS, 57.5]], "changed(COINS, 57.5): %s" % [heard])
+	expect(heard == [[Price.Currency.COINS, 57.5, 7.5, &"press"]], "changed(COINS, 57.5, 7.5, press): %s" % [heard])
 
 
 func test_lose_coin_pile_keeps_cash() -> void:

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="LocationDef" format=3]
+
+[ext_resource type="Script" path="res://locations/location_def.gd" id="1"]
+[ext_resource type="PackedScene" path="res://locations/basement/basement.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"basement"
+title = "The Basement"
+scene = ExtResource("2")
+starting_cash = 20.0
