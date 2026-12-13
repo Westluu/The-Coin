@@ -7,3 +7,4 @@ extends Camera3D
 
 func _ready() -> void:
 	look_at(look_target)
+	Controls.camera = self

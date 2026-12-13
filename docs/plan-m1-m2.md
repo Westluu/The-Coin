@@ -117,8 +117,8 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
   - `allows(ORDER)` is true only in Playing.
 - [x] **Live:** `--selfplay=boot --shots=/tmp/m1` reaches Playing within 3 seconds and saves one screenshot. The pass condition is `Flow.state == PLAYING` and the `Run` node exists.
 - [x] **Perf:** the frame time with the empty workshop, measured over 5 seconds in the `boot` scenario, is printed as the **baseline** for later steps. Fail if the 95th percentile is over 8 ms on this Mac.
-- [ ] **Review:** compare the screenshot with `prototypes/lowpoly-3d`.
-- **Built Dec 13, 2026, waiting for review.** Evidence:
+- [x] **Review:** compare the screenshot with `prototypes/lowpoly-3d`.
+- **Done Dec 13, 2026, approved in review.** Evidence:
   - Unit runner: `27 passed, 0 failed`.
   - `boot` passes and reaches Playing at 1.53 s at speed 1 and at speed 8.
   - The screenshot matches the prototype's scenery, camera and light.
@@ -137,16 +137,27 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
 
 ### 1.5 Controls and the glove (review)
 
-- [ ] **Depends on:** 1.4.
-- [ ] **Files:** `autoload/controls.gd`, `features/glove/glove.gd`, `features/junk/smash.gd` (`resolve` returns 0 for now), `run/run.gd`, `tests/selfplay/scenarios/swing.gd`.
-- [ ] **The change:**
+- [x] **Depends on:** 1.4.
+- [x] **Files:** `autoload/controls.gd`, `features/glove/glove.gd`, `features/junk/smash.gd` (`resolve` returns 0 for now), `run/run.gd`, `tests/selfplay/scenarios/swing.gd`.
+- [x] **The change:**
   - `Controls` is ported from the skeleton. It turns the pointer on and off by what `Flow` allows.
   - The glove sends `swung(at)`, and `Run` calls `smash.resolve(at)`.
   - The skeleton's `Events.slammed` is not carried over.
-- [ ] **What you see:** the glove follows the mouse, and a left click swings the mallet.
-- [ ] **Live:** `--selfplay=swing` presses `smash` 5 times through `Input.action_press`, more than one swing apart. The pass condition is exactly 5 calls to `resolve`, each at the scripted aim point to within 0.1. Pressing again during a swing adds no call.
-- [ ] **Perf:** not applicable. The glove is one node.
+- [x] **What you see:** the glove follows the mouse, and a left click swings the mallet.
+- [x] **Live:** `--selfplay=swing` presses `smash` 5 times through `Input.action_press`, more than one swing apart. The pass condition is exactly 5 calls to `resolve`, each at the scripted aim point to within 0.1. Pressing again during a swing adds no call.
+- [x] **Perf:** not applicable. The glove is one node.
 - [ ] **Review:** the swing feels the same as in the skeleton.
+- **Built Dec 13, 2026, waiting for review.** Evidence:
+  - `swing` passes at speed 1 and 8 with 5 swings resolved from 10 presses, each at its aim point.
+  - With the swing guard removed, `swing` fails with 10 resolves. The scenario's extra press comes 0.1 s into each swing: after the impact and before a new swing may start. A press at 0.05 s couldn't catch it, because it only restarted a swing that hadn't landed yet.
+  - `boot` and the unit tests still pass.
+
+  Notes:
+  - The glove polls `smash` on the fixed tick. `Input.action_press` sends no input event, so polling gives self-play and a player the same path.
+  - The hit lands at the aim point under the ring, not at the glove, which lags behind the pointer.
+  - `Game` sets `Controls.mapping` from `Flow.allows`.
+  - `MALLET_REACH` starts at 0.95, the skeleton's reach.
+  - There is no whoosh sound yet. `Sfx` arrives with juice in 1.9.
 
 ### 1.6 Junk, the yard and smashing
 

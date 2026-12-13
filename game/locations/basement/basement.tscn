@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://presentation/camera_rig.gd" id="3"]
 [ext_resource type="PackedScene" path="res://locations/basement/yard.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://features/tank/tank.tscn" id="5"]
+[ext_resource type="Script" path="res://features/glove/glove.gd" id="6"]
 
 [node name="Basement" type="Node3D"]
 script = ExtResource("1")
@@ -31,3 +32,7 @@ script = ExtResource("3")
 [node name="Tank" parent="." instance=ExtResource("5")]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.4)
+
+[node name="Glove" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("6")

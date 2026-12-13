@@ -17,6 +17,7 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 [autoload]
 
 Events="*res://autoload/events.gd"
+Controls="*res://autoload/controls.gd"
 Catalog="*res://autoload/catalog.gd"
 SelfPlay="*res://tests/selfplay/runner.gd"
 

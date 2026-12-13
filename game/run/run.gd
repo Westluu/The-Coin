@@ -13,6 +13,9 @@ var flow: Flow
 var stats := Stats.new()
 var rng := RandomNumberGenerator.new()
 var wallet := Wallet.new()
+var smash := Smash.new()
+
+@onready var glove: Glove = %Glove
 
 var _arriving_left := 0.0
 
@@ -27,7 +30,13 @@ func setup(location_: LocationDef, state_: RunState, profile_: ProfileState, flo
 	add_child(wallet)
 	wallet.setup(state.wallet)
 	wallet.changed.connect(Events.money_changed.emit)
+	smash.name = "Smash"
+	add_child(smash)
 	rebuild_stats()
+	smash.setup(stats)
+	smash.smashed.connect(Events.smashed.emit)
+	glove.setup(stats)
+	glove.swung.connect(smash.resolve)
 	flow.state_changed.connect(_on_flow_changed)
 
 
