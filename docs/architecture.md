@@ -690,7 +690,7 @@ game/
   main.tscn  game.gd  flow.gd
   autoload/        events, controls, catalog, save_io, sfx, music, debug
   run/             run.gd, run_state.gd, profile_state.gd, stats.gd, stat.gd,
-                   stat_effect.gd, wallet.gd, price.gd, money.gd, pool.gd
+                   stat_bases.gd, stat_effect.gd, wallet.gd, price.gd, money.gd, pool.gd
   features/
     orders/        orders.gd, order_def.gd
     junk/          yard.gd, junk.gd, junk_def.gd, smash.gd

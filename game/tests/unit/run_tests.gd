@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path game -s tests/unit/run_tests.gd
 ##
-## A test fails by calling fail("why") on the suite (see unit_test.gd).
+## A test fails by calling fail("why") or a false expect(), or by making no checks at all (see unit_test.gd).
 
 func _init() -> void:
 	# Autoloads aren't in the tree for a -s script; give tests the ones they need.
@@ -14,14 +14,22 @@ func _init() -> void:
 	for file in dir.get_files():
 		if not (file.begins_with("test_") and file.ends_with(".gd")):
 			continue
-		var suite: UnitTest = load("res://tests/unit/" + file).new()
+		var script: GDScript = load("res://tests/unit/" + file)
+		if script == null or not script.can_instantiate():
+			failed += 1
+			print("FAIL %s: the script does not compile" % file.get_basename())
+			continue
+		var suite: UnitTest = script.new()
 		for m in suite.get_method_list():
 			var name: String = m["name"]
 			if not name.begins_with("test_"):
 				continue
 			suite.failures.clear()
+			suite.checks = 0
 			suite.before_each()
 			suite.call(name)
+			if suite.checks == 0:
+				suite.failures.append("made no checks; a script error probably stopped it")
 			if suite.failures.is_empty():
 				passed += 1
 			else:

@@ -19,8 +19,10 @@ func check() -> Array[String]:
 		out.append("no main scene")
 	if _ticks < 100:
 		out.append("expected at least 100 physics ticks in 2 s, got %d" % _ticks)
+	if Catalog.metals().is_empty():
+		out.append("Catalog has no metals")
 	return out
 
 
 func summary() -> String:
-	return "%d ticks" % _ticks
+	return "%d ticks, %d metals" % [_ticks, Catalog.metals().size()]

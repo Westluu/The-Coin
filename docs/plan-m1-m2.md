@@ -62,17 +62,22 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
 
 ### 1.2 Stats, prices, money and the catalog
 
-- [ ] **Depends on:** 1.1.
-- [ ] **Files:** `run/stat.gd`, `run/stat_effect.gd`, `run/stats.gd` (the pure compute function), `run/price.gd`, `run/money.gd`, `autoload/catalog.gd`, `features/scrap/metal_def.gd`, `features/upgrades/upgrade_def.gd`, `data/stats.tres`, `data/metals/tin.tres`, `tools/validate_data.gd`, `tests/unit/test_stats.gd`, `tests/unit/test_money.gd`, `tests/unit/test_validate.gd`.
-- [ ] **The change:** the definition types and the rules that check them (architecture 6.1, 8.2, 8.3 and 8.5). `Stats.compute(base, levels, upgrades, decorations)` is a pure function. `Catalog` loads `data/` by id. The validator reports duplicate ids, unknown stats, negative prices and growth below 1.
-- [ ] **What you see:** nothing new on screen.
-- [ ] **Unit:**
+- [x] **Depends on:** 1.1.
+- [x] **Files:** `run/stat.gd`, `run/stat_effect.gd`, `run/stats.gd` (the pure compute function), `run/price.gd`, `run/money.gd`, `autoload/catalog.gd`, `features/scrap/metal_def.gd`, `features/upgrades/upgrade_def.gd`, `data/stats.tres`, `data/metals/tin.tres`, `tools/validate_data.gd`, `tests/unit/test_stats.gd`, `tests/unit/test_money.gd`, `tests/unit/test_validate.gd`.
+- [x] **The change:** the definition types and the rules that check them (architecture 6.1, 8.2, 8.3 and 8.5). `Stats.compute(base, levels, upgrades, decorations)` is a pure function. `Catalog` loads `data/` by id. The validator reports duplicate ids, unknown stats, negative prices and growth below 1.
+- [x] **What you see:** nothing new on screen.
+- [x] **Unit:**
   - ADD and MULTIPLY effects at levels 0, 1 and 5 give the values worked out by hand.
   - `price at level n = amount × growth ^ n`.
   - `Money.format` gives `999`, `1,234`, `12.3K`, `4.56M`, `1.23T` and `1.00aa`.
   - The validator fails on a fixture folder with a duplicate id and passes on `data/`.
-- [ ] **Live:** `--selfplay=boot` still passes, and `Catalog` reports at least 1 metal.
-- [ ] **Perf:** not applicable. This runs once at startup.
+- [x] **Live:** `--selfplay=boot` still passes, and `Catalog` reports at least 1 metal.
+- [x] **Perf:** not applicable. This runs once at startup.
+- **Done Dec 13, 2026.** Evidence: unit runner `10 passed, 0 failed`. `validate_data.gd` reports `0 problems` on `data/`. `boot` passes at speed 1 and 8 with `1 metals`. A copied `tin.tres` makes `boot` fail with the duplicate id. Additions:
+  - `run/stat_bases.gd` is the type of `data/stats.tres`.
+  - `UpgradeDef.station` waits for `StationDef` in milestone 4.
+  - The unit runner fails a test that makes no checks, because a script error stops a test without failing it.
+  - Self-play fails when `Catalog` found data problems.
 
 ### 1.3 Run state, wallet and stats
 

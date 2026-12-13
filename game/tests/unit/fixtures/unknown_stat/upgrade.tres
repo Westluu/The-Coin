@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="UpgradeDef" format=3]
+
+[ext_resource type="Script" path="res://features/upgrades/upgrade_def.gd" id="1"]
+[ext_resource type="Script" path="res://run/price.gd" id="2"]
+[ext_resource type="Script" path="res://run/stat_effect.gd" id="3"]
+
+[sub_resource type="Resource" id="price"]
+script = ExtResource("2")
+amount = 10.0
+
+[sub_resource type="Resource" id="effect"]
+script = ExtResource("3")
+stat = 2
+per_level = 0.85
+op = 1
+
+[resource]
+script = ExtResource("1")
+id = &"melt_speed"
+price = SubResource("price")
+growth = 1.5
+max_level = 5
+effects = Array[ExtResource("3")]([SubResource("effect")])

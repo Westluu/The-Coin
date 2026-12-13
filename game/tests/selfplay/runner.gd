@@ -80,6 +80,8 @@ func _physics_process(delta: float) -> void:
 func _finish() -> void:
 	_finished = true
 	var failures := _scenario.check()
+	for problem in Catalog.problems:
+		failures.append("data: " + problem)
 	if _wrong_ticks > 0:
 		failures.append("%d ticks were not 1/%d s long" % [_wrong_ticks, TICKS_PER_SECOND])
 	var verdict := "PASS" if failures.is_empty() else "FAIL"
