@@ -16,7 +16,7 @@ A chaotic, cute-crook incremental: order junk, smash it, sweep up the scrap, min
 
 ## Core loop and currencies
 
-The loop: order junk → smash it → sweep the scrap onto the conveyor → the mint machine melts it and stamps coins → haul them to the casino → gamble → cash → upgrade.
+The loop: order junk → smash it → sweep the scrap onto the conveyor → the mint machine melts it and stamps coins → walk into the casino room → gamble → cash → upgrade.
 
 | Currency | Where it comes from | What it buys | Notes |
 |---|---|---|---|
@@ -64,15 +64,15 @@ One view for the whole game: an angled top-down look at the workshop, with your 
 
 One yard and one machine: smash junk in the junkyard and sweep the scrap onto the conveyor, which carries it into the mint machine; the machine melts it and stamps the coins by itself. The furnace and stamp press are one machine. (Until Dec 12, 2026 this was two rooms with a net step; see the open questions.)
 
-**One workshop, one camera.** The yard, Bubbles and the mint machine share one view, with no separate screens. The machine stands at the edge of the yard with its conveyor reaching in, so feeding it still pulls your hand away from Bubbles, which is what makes you want automation. Automation is visible from the same view: the robot vacuum delivers to the conveyor, and the coin tube runs overhead.
+**One workshop, one camera.** The yard, Bubbles and the mint machine share one view, with no separate screens. The machine stands at the edge of the yard with its conveyor reaching in, so feeding it still pulls your hand away from Bubbles, which is what makes you want automation. Automation is visible from the same view: the robot vacuum delivers to the conveyor.
 
-1. Order junk, from the free rusted heap up to premium crates.
+1. Order junk at the signpost by the yard gate, from the free rusted heap up to premium crates. The order list opens beside the signpost, like the upgrade signposts (decided Dec 13, 2026).
 2. Smash junk and junkbots in the junkyard.
 3. Sweep the scrap onto the conveyor with big, generous swipes (hold the right mouse button for the broom; the left button only smashes).
 4. The conveyor carries it into the mint machine's hopper.
 5. The machine melts it in a few seconds while you go smash the next batch.
 6. Ding: the press stamps the batch into coins by itself, and they fly onto the coin pile.
-7. Haul the coins to the casino and gamble them into cash.
+7. Walk into the casino room and gamble the coin pile into cash. Coins don't need carrying: the pile can be bet as soon as you are there (decided Dec 13, 2026).
 8. Spend the cash on upgrades and automation.
 
 | Job | By hand | Automated by |
@@ -80,7 +80,7 @@ One yard and one machine: smash junk in the junkyard and sweep the scrap onto th
 | Ordering junk | Pick an order each time | Auto-ordering on a schedule |
 | Sweeping | Drag to sweep | Robot vacuum |
 | Loading the machine | Sweep scrap onto the conveyor | Robot vacuum, then a scrap chute |
-| Coins to the casino | Drag a coin bag | Coin cart, then pneumatic tube |
+| Gambling | Play the casino games | A crew of grannies feeding the slots |
 
 - Processing time stays short: 5 to 10 seconds per batch early on, faster with upgrades, and there is always something else to do meanwhile. Never idle waiting.
 - The machine visibly works: glowing, shaking, a progress gauge and a ding when done.
@@ -233,7 +233,7 @@ The only place that takes fake coins. Every game is coin-operated and gives your
 
 - **Where it is** (decided Dec 13, 2026): a separate room. The camera moves there and the workshop keeps running, so bots still go for Bubbles' tank while you gamble. Going to the casino is a risk you time, like ordering junk.
 - Your arc: one sticky slot machine in a dive bar → the casino floor → the VIP room → you buy the casino.
-- Automation: coin couriers, a pneumatic coin tube from the press, a crew of grannies feeding the slots, then owning the house edge.
+- Automation: a crew of grannies feeding the slots, then owning the house edge. (Coin couriers and the coin tube were cut on Dec 13, 2026: coins never need carrying.)
 - **Watch:** simulated gambling can affect age ratings, especially on phone stores.
 
 ## Cut from the original pitch
@@ -243,7 +243,8 @@ The only place that takes fake coins. Every game is coin-operated and gives your
 | Police heat and raids | Cops can't see inside the workshop, so it made no sense | Junkbots and bosses |
 | Casino suspicion | A second risk meter for little value | Nothing; dropped |
 | Dirty cash and laundering | Three currencies was too many | Coins only work at the casino |
-| Selling to fences | Merged into the casino | Hauling coins to the casino |
+| Selling to fences | Merged into the casino | Gambling coins at the casino |
+| Hauling coins to the casino, the coin cart and the coin tube | Coins are one number the casino room spends directly (Dec 13, 2026) | Walking into the casino room |
 | Third-person character | Walking dead time, hides the chaos, hard on phones | Hand cursor |
 | A visible crook who runs to where you work and mimes the hand | Tried in the art pass and removed (Dec 8, 2026) | The hand alone |
 | Separate views for fights | Two games glued together | One angled top-down view with zoom |

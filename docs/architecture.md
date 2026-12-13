@@ -4,7 +4,7 @@ Dec 13, 2026 · @West
 
 How the real game in `game/` is built. The [design scope](game-design-scope.md) says what the game is. The [rewrite plan](rewrite-plan.md) says what the prototypes taught us. This document says which pieces the game is made of, what each piece owns, and how the game moves from one moment to the next. The milestone 0 skeleton in `game/` is reference only: the real project is rewritten from this document.
 
-**Status:** phase 3 of 4 done. Sections 1 to 8 are written. The milestone 1 and 2 task plan is in phase 4.
+**Status:** complete (Dec 13, 2026). The build steps for milestones 1 and 2 are in [plan-m1-m2.md](plan-m1-m2.md).
 
 ## 1. Three timescales
 
@@ -58,7 +58,7 @@ One word per thing, in code and docs. Code names are in brackets.
 - **Station** (`StationDef`): a thing with a signpost of upgrades next to it: the mint machine, the tool crate, the robot door and the tank.
 - **Upgrade** (`UpgradeDef`): something bought at a station, in levels. Price is `cost × growth ^ level`. Each level changes one or more stats.
 - **Stat** (`Stat`): a named number that upgrades change and systems read, such as melt time, hopper capacity or mallet reach. Phase 3 designs how this works.
-- **Automation**: upgrades that do a job for you: the robot vacuum, the scrap chute, auto order and the coin cart.
+- **Automation**: upgrades that do a job for you: the robot vacuum, the scrap chute, auto order and, in the casino, the grannies who feed the slots.
 - **Goal**: the next tank, sold on the tank's signpost. Buying it brings the boss.
 - **Move**: what happens after the boss is beaten. You move to the next location with the new tank, and a new run starts.
 - **Decoration** (`DecorationDef`): a permanent bonus you can see in the tank. Kept in the profile across runs. Each beaten boss leaves one as a trophy, and more can be bought with cash.
@@ -361,7 +361,7 @@ Buying junk and dropping deliveries into the yard.
 - **Reads:** `LocationDef.orders: Array[OrderDef]`. Stat `AUTO_ORDER`.
 - **Interface:** `can_order(def) -> bool`. `order(def) -> bool`, which spends the price, rolls the contents and asks `Yard` and `Bots` to spawn them. Signal `delivered(def)`.
 - **Events:** `order_placed(def)`, `delivery_landed(def, at)`.
-- **Notes:** the contents are rolled with `run.rng` from the order's tables: junk kinds by weight, a count range, and bot kinds with a chance. A delivery spawns its actors at once, inside the drop animation, so there is no "paid but not delivered" state to save. Auto order is a timer here that calls `order()` with your chosen order when the yard holds fewer than N junk items.
+- **Notes:** you order at a signpost by the yard gate. Clicking it opens the order list beside it, like an upgrade signpost. The contents are rolled with `run.rng` from the order's tables: junk kinds by weight, a count range, and bot kinds with a chance. A delivery spawns its actors at once, inside the drop animation, so there is no "paid but not delivered" state to save. Auto order is a timer here that calls `order()` with your chosen order when the yard holds fewer than N junk items.
 
 ```gdscript
 class_name OrderDef extends Resource
@@ -504,8 +504,8 @@ Buying upgrades at signposts.
 
 Helpers that do jobs for you.
 
-- **Owns:** helper actors: robot vacuums, the scrap chute and the coin cart (moment timescale).
-- **Reads:** stats `VACUUM_COUNT`, `CHUTE` and later `CART_COUNT`.
+- **Owns:** helper actors: robot vacuums, the scrap chute and later the grannies in the casino room (moment timescale).
+- **Reads:** stats `VACUUM_COUNT`, `CHUTE` and later `GRANNY_COUNT`.
 - **Interface:** `sync()`, which makes the helpers in the scene match the stats. It runs after every stats rebuild and after loading.
 - **Events:** none of its own. Helpers use the same calls as your hands, such as `ScrapField.pull` and `Fence.cash_out`.
 - **Notes:** `sync()` adds or removes helpers until their number matches the stat. Running it twice changes nothing, so loading, buying and rebuilding all use the same call. Auto order lives in `Orders`. Tamed bots, if they stay in the design, would be one more kind of helper here.
@@ -728,3 +728,8 @@ game/
 - **Code is grouped by feature, content stays in `data/`.** This replaces the rewrite plan's layout, which grouped code by kind (`systems/`, `actors/`).
 - **Money stays a 64-bit float**, used only through `Price`, `Wallet` and `Money.format`. Check again once the economy spreadsheet exists.
 - **Saves are JSON with a version and migrations**, never `.tres`, written to a temporary file and renamed.
+
+### Phase 4 (Dec 13, 2026)
+
+- **Orders are bought at a signpost by the yard gate**, the same way upgrades are bought.
+- **No hauling.** Coins are one number, and the casino room spends it directly. The coin cart and coin tube are cut. Casino automation is the grannies who feed the slots.

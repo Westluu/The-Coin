@@ -1,0 +1,303 @@
+# Plan: milestones 1 and 2
+
+Dec 13, 2026 · @West
+
+The task list for the first two milestones of the real game, built fresh in `game/` from [architecture.md](architecture.md). Milestone 1 ends when you can order junk, smash it with full juice and watch scrap burst out, with both currencies in place. Milestone 2 ends with one full loop: sweep scrap onto the conveyor, the machine melts and stamps coins, the fence turns them into cash, and the cash buys the next order.
+
+## How to read this plan
+
+- **Each step is one commit on `main`.** It changes one thing and has its own evidence. Do the steps in order, and don't start a step until the one before it passes.
+- **Verified means every box is checked.** Unit tests alone don't count. Each step has a **live** check that drives the real game through self-play with a pass condition. It also has a **perf** check, or says why it doesn't need one.
+- **Review gates.** A step marked (review) changes what you see or how the game feels. It waits for you to play it and approve before the next step starts.
+- **Commands.** Tests run with these:
+
+```sh
+godot --headless --path game -s tests/unit/run_tests.gd        # unit tests
+godot --path game -- --selfplay=<scenario> [--seed=N] [--shots=DIR] [--speed=N]
+godot --headless --path game -s tools/validate_data.gd          # data rules
+```
+
+## Steps and dependencies
+
+| Step | Name | Depends on | Review gate |
+|---|---|---|---|
+| 1.1 | Fresh project, assets carried over | none | |
+| 1.2 | Stats, prices, money and the catalog | 1.1 | |
+| 1.3 | Run state, wallet and stats | 1.2 | |
+| 1.4 | Game, Flow, Run and the basement | 1.3 | Yes |
+| 1.5 | Controls and the glove | 1.4 | Yes |
+| 1.6 | Junk, the yard and smashing | 1.5 | |
+| 1.7 | Orders and the gate signpost | 1.6 | Yes |
+| 1.8 | Scrap field: bursts | 1.6 | |
+| 1.9 | Juice | 1.6, 1.8 | Yes |
+| 1.10 | HUD and cheats | 1.7 | |
+| 2.1 | The broom | 1.8 | Yes |
+| 2.2 | The conveyor | 2.1 | |
+| 2.3 | The mint machine | 2.2 | |
+| 2.4 | The machine's look and the coin pile | 2.3, 1.9 | Yes |
+| 2.5 | The fence | 2.3, 1.10 | |
+| 2.6 | The auto-player and the full loop | 2.5, 1.7 | Playtest |
+
+The steps form one chain with two short side branches: 1.7 and 1.10 sit beside 1.8 and 1.9. A solo build goes straight down the table.
+
+Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, signposts for stations and saving (milestone 4), the boss (milestone 5) and the casino (milestone 6). Bubbles and the tank appear as scenery only. `Flow` has every state from the start, but only Title, Arriving and Playing are reached.
+
+---
+
+## Milestone 1: smash
+
+### 1.1 Fresh project, assets carried over
+
+- [ ] **Depends on:** nothing.
+- [ ] **Files:** move `game/` to `prototypes/06-skeleton/` as reference. New `game/project.godot`, `game/main.tscn`, `game/art/`, `game/audio/`, `game/tests/unit/run_tests.gd`, `game/tests/selfplay/{runner,scenario}.gd`, `game/tests/selfplay/scenarios/boot.gd`, `game/.gitignore`.
+- [ ] **The change:** an empty Godot 4.7 project with the folder layout of architecture section 8.9. It has:
+  - the physics tick at 60, and typed-declaration warnings turned into errors;
+  - the Kenney models, shaders, environment, sound and music copied in with their licences;
+  - the unit test runner and the self-play runner, ported from the skeleton. The runner gains `--seed` and `--speed`.
+- [ ] **What you see:** a grey window that opens and closes.
+- [ ] **Unit:** the runner exits 0 with "0 tests".
+- [ ] **Live:** `--selfplay=boot` prints `SELFPLAY PASS` and exits 0. A scenario named `fail_on_purpose`, run once by hand, exits 1. That proves a failure is reported.
+- [ ] **Perf:** not applicable. Nothing runs yet.
+
+### 1.2 Stats, prices, money and the catalog
+
+- [ ] **Depends on:** 1.1.
+- [ ] **Files:** `run/stat.gd`, `run/stat_effect.gd`, `run/stats.gd` (the pure compute function), `run/price.gd`, `run/money.gd`, `autoload/catalog.gd`, `features/scrap/metal_def.gd`, `features/upgrades/upgrade_def.gd`, `data/stats.tres`, `data/metals/tin.tres`, `tools/validate_data.gd`, `tests/unit/test_stats.gd`, `tests/unit/test_money.gd`, `tests/unit/test_validate.gd`.
+- [ ] **The change:** the definition types and the rules that check them (architecture 6.1, 8.2, 8.3 and 8.5). `Stats.compute(base, levels, upgrades, decorations)` is a pure function. `Catalog` loads `data/` by id. The validator reports duplicate ids, unknown stats, negative prices and growth below 1.
+- [ ] **What you see:** nothing new on screen.
+- [ ] **Unit:**
+  - ADD and MULTIPLY effects at levels 0, 1 and 5 give the values worked out by hand.
+  - `price at level n = amount × growth ^ n`.
+  - `Money.format` gives `999`, `1,234`, `12.3K`, `4.56M`, `1.23T` and `1.00aa`.
+  - The validator fails on a fixture folder with a duplicate id and passes on `data/`.
+- [ ] **Live:** `--selfplay=boot` still passes, and `Catalog` reports at least 1 metal.
+- [ ] **Perf:** not applicable. This runs once at startup.
+
+### 1.3 Run state, wallet and stats
+
+- [ ] **Depends on:** 1.2.
+- [ ] **Files:** `run/run_state.gd`, `run/profile_state.gd`, `run/wallet.gd`, `run/stats.gd` (gains the values held for one run and the `changed` signal), `tests/unit/test_wallet.gd`, `tests/unit/test_state_dict.gd`.
+- [ ] **The change:** plain-data state with `to_dict()` and `from_dict()`. `from_dict` clamps numbers and drops unknown ids. `Wallet` with `can_afford`, `spend`, `add` and `lose_coin_pile` (architecture 7.4).
+- [ ] **What you see:** nothing new on screen.
+- [ ] **Unit:**
+  - `spend` refuses when you can't afford it and changes nothing.
+  - A price in coins never takes cash.
+  - `lose_coin_pile` leaves cash unchanged.
+  - `from_dict(to_dict(state))` equals `state`.
+  - An unknown upgrade id in a dictionary is dropped with a warning.
+- [ ] **Live:** not applicable. Logic only, and no scene uses it yet. The first live use is 1.4.
+- [ ] **Perf:** not applicable.
+
+### 1.4 Game, Flow, Run and the basement (review)
+
+- [ ] **Depends on:** 1.3.
+- [ ] **Files:** `game.gd`, `flow.gd`, `run/run.gd`, `locations/location_def.gd`, `locations/basement/basement.tscn`, `data/locations/basement.tres`, `data/locations.tres`, `features/tank/{tank.gd,tank.tscn,bubbles.gd}` (look only), `presentation/camera_rig.gd`, `autoload/events.gd`, `tests/unit/test_flow.gd`, `tests/selfplay/scenarios/boot.gd`.
+- [ ] **The change:**
+  - `Game` builds a `RunState` for the basement and starts a `Run`.
+  - `Flow` goes from Title to Arriving to Playing. Debug builds skip Title when `--selfplay` is set.
+  - The basement scene has the yard scenery from the skeleton's `yard.tscn`, the camera, the light and the tank with Bubbles swimming.
+  - `Flow` has the full table of what each state allows (architecture 7.2).
+- [ ] **What you see:** the workshop in the low-poly look, with Bubbles swimming.
+- [ ] **Unit:**
+  - Every move in the diagram is accepted.
+  - A move not in the diagram, such as Title to BossFight, is refused.
+  - `allows(ORDER)` is true only in Playing.
+- [ ] **Live:** `--selfplay=boot --shots=/tmp/m1` reaches Playing within 3 seconds and saves one screenshot. The pass condition is `Flow.state == PLAYING` and the `Run` node exists.
+- [ ] **Perf:** the frame time with the empty workshop, measured over 5 seconds in the `boot` scenario, is printed as the **baseline** for later steps. Fail if the 95th percentile is over 8 ms on this Mac.
+- [ ] **Review:** compare the screenshot with `prototypes/lowpoly-3d`.
+
+### 1.5 Controls and the glove (review)
+
+- [ ] **Depends on:** 1.4.
+- [ ] **Files:** `autoload/controls.gd`, `features/glove/glove.gd`, `features/junk/smash.gd` (`resolve` returns 0 for now), `run/run.gd`, `tests/selfplay/scenarios/swing.gd`.
+- [ ] **The change:**
+  - `Controls` is ported from the skeleton. It turns the pointer on and off by what `Flow` allows.
+  - The glove sends `swung(at)`, and `Run` calls `smash.resolve(at)`.
+  - The skeleton's `Events.slammed` is not carried over.
+- [ ] **What you see:** the glove follows the mouse, and a left click swings the mallet.
+- [ ] **Live:** `--selfplay=swing` presses `smash` 5 times through `Input.action_press`, more than one swing apart. The pass condition is exactly 5 calls to `resolve`, each at the scripted aim point to within 0.1. Pressing again during a swing adds no call.
+- [ ] **Perf:** not applicable. The glove is one node.
+- [ ] **Review:** the swing feels the same as in the skeleton.
+
+### 1.6 Junk, the yard and smashing
+
+- [ ] **Depends on:** 1.5.
+- [ ] **Files:** `features/junk/{junk_def.gd,junk.gd,yard.gd,smash.gd}`, `data/junk/{tin_can,bent_fork,kettle}.tres`, `data/metals/copper.tres`, `tests/selfplay/scenarios/smash.gd`, `tests/unit/test_smash.gd`.
+- [ ] **The change:**
+  - `Yard.spawn`, `in_circle` and `clear`.
+  - `Junk.hit(power)` takes hits away and breaks at 0. It sends `junk_hit`.
+  - `Smash.resolve` hits everything within `MALLET_REACH` with `MALLET_POWER` and counts a combo.
+  - Exploding junk chains.
+  - When junk breaks, it calls a stub `ScrapField.burst` that only counts units, until 1.8.
+- [ ] **What you see:** junk dropped by a scenario breaks after its number of hits.
+- [ ] **Unit:** with a fixed seed, `resolve` at a point hits only junk within reach. An exploding item breaks its neighbours within its blast and no others.
+- [ ] **Live:** `--selfplay=smash --seed=1` spawns 6 junk items and aims the glove at each until it breaks. It passes when:
+  - every item breaks;
+  - the number of `junk_hit` events equals the sum of the items' `hits`;
+  - the units sent to the burst stub equal the sum of `scrap_units`.
+- [ ] **Perf:** not applicable. The yard holds only dozens of items.
+
+### 1.7 Orders and the gate signpost (review)
+
+- [ ] **Depends on:** 1.6.
+- [ ] **Files:** `features/orders/{orders.gd,order_def.gd}`, `features/upgrades/signpost.gd` (the signpost actor, shared with milestone 4), `ui/signpost_panel.gd`, `data/orders/{rusted_heap,used_junk}.tres`, `tests/unit/test_orders.gd`, `tests/selfplay/scenarios/order.gd`.
+- [ ] **The change:**
+  - A signpost by the yard gate. Clicking it opens the order list beside it.
+  - `Orders.order(def)` spends the price, rolls the contents with `run.rng` and spawns them in a drop animation.
+  - The rusted heap is free and recharges.
+  - Orders refuse unless `flow.allows(ORDER)`.
+- [ ] **What you see:** click the gate signpost, pick the rusted heap, and junk drops into the yard.
+- [ ] **Unit:**
+  - The same seed gives the same contents.
+  - The rusted heap refuses while it recharges.
+  - An order you can't afford changes nothing.
+- [ ] **Live:** `--selfplay=order --seed=3` clicks the signpost and picks the rusted heap through the UI. It passes when junk lands within 2 seconds, with a count inside the order's range. A second click before the recharge is refused.
+- [ ] **Perf:** not applicable.
+- [ ] **Review:** opening the panel beside the signpost reads clearly from the camera.
+
+### 1.8 Scrap field: bursts
+
+- [ ] **Depends on:** 1.6.
+- [ ] **Files:** `features/scrap/scrap_field.gd`, `data/metals/*.tres` (colours), `tests/unit/test_scrap_field.gd`, `tests/selfplay/scenarios/scrap_load.gd`.
+- [ ] **The change:**
+  - `ScrapField` as packed arrays with one MultiMesh per metal (architecture 6.2 and 7.9).
+  - `burst` scatters pieces that bounce and settle on the fixed tick.
+  - Past the cap of 1,500 pieces, new units merge into nearby pieces.
+  - `total_units` and `clear`.
+- [ ] **What you see:** broken junk bursts into coloured scrap that settles on the floor.
+- [ ] **Unit:**
+  - `total_units` is conserved through `burst` and merging.
+  - The piece count never passes the cap.
+- [ ] **Live:** `--selfplay=smash` from 1.6, now with the real field. It passes when `total_units` equals the sum of `scrap_units` after everything settles.
+- [ ] **Perf:**
+  - **Metric:** the time of `ScrapField`'s tick.
+  - **Probe:** the `scrap_load` scenario, which bursts until the cap is reached and runs 10 seconds.
+  - **Baseline:** the frame time from 1.4.
+  - **Fail:** the 95th-percentile tick over 1 ms, or the frame time's 95th percentile over the baseline plus 2 ms.
+  - **Also record:** the same probe with 1,500 `Node3D` pieces, run once on a scratch branch, to confirm the decision in architecture 6.2. If nodes come within 20% of the arrays, write that into the decision log.
+
+### 1.9 Juice (review)
+
+- [ ] **Depends on:** 1.6 and 1.8.
+- [ ] **Files:** `presentation/fx.gd`, `presentation/camera_rig.gd`, `autoload/{sfx,debug}.gd`, `features/junk/junk.gd` (squash and cracks).
+- [ ] **The change:**
+  - Hit-stop, a white flash, squash and stretch, cracks and screen shake, all driven by `smashed`, `junk_hit` and `scrap_burst`.
+  - Sound on every hit, from Prototype 1's list.
+  - Each effect can be switched off in the F1 menu.
+- [ ] **What you see:** smashing feels like Prototype 1.
+- [ ] **Live:**
+  - `--selfplay=smash --shots=/tmp/m1-juice` passes as before.
+  - The same run with every effect switched off (`--juice=off`) gives the same `total_units`, which proves the juice changes no rule.
+- [ ] **Perf:** the frame time during the smash scenario stays under the baseline plus 3 ms at the 95th percentile.
+- [ ] **Review:** play for 2 minutes and compare with `prototypes/01-smash-sweep`.
+
+### 1.10 HUD and cheats
+
+- [ ] **Depends on:** 1.7.
+- [ ] **Files:** `ui/hud.gd`, `autoload/debug.gd` (cheats), `data/orders/used_junk.tres` (a cash price), `tests/selfplay/scenarios/economy.gd`.
+- [ ] **The change:**
+  - The HUD shows coins and cash through `money_changed`.
+  - Debug cheats add cash or coins through `run.wallet.add(..., &"cheat")`.
+  - Used junk costs cash.
+- [ ] **What you see:** coins and cash in the top right.
+- [ ] **Live:** `--selfplay=economy` starts with 0 cash. It passes when:
+  - ordering used junk is refused;
+  - after a cheat adds 100 cash, the order succeeds;
+  - the HUD's cash label equals `Money.format(wallet.cash)`;
+  - income by source lists `cheat: 100`.
+- [ ] **Perf:** not applicable.
+
+**Milestone 1 done when:** every step above passes, and `--selfplay=smash`, `order` and `economy` pass together in one run of `tests/selfplay/run_all.sh`.
+
+---
+
+## Milestone 2: the mint loop
+
+### 2.1 The broom (review)
+
+- [ ] **Depends on:** 1.8.
+- [ ] **Files:** `features/glove/glove.gd` (the broom on the right button), `features/scrap/scrap_field.gd` (`push`), `tests/selfplay/scenarios/sweep.gd`.
+- [ ] **The change:** holding the right button shows the broom. Dragging it calls `ScrapField.push(from, to, BROOM_WIDTH)`, which moves pieces in the broom's path along with it.
+- [ ] **What you see:** big swipes move whole piles.
+- [ ] **Live:** `--selfplay=sweep --seed=2` bursts 200 units at point A and sweeps toward a box at B for 5 seconds. It passes when at least 90% of the units are inside B.
+- [ ] **Perf:**
+  - **Metric:** the time of `push`.
+  - **Probe:** `scrap_load` with a sweep over the full field.
+  - **Fail:** the 95th percentile over 1 ms.
+- [ ] **Review:** sweeping feels generous early on, as the design scope asks.
+
+### 2.2 The conveyor
+
+- [ ] **Depends on:** 2.1.
+- [ ] **Files:** `features/scrap/conveyor.gd`, `locations/basement/basement.tscn` (the conveyor placed, with its mouth), `tests/unit/test_conveyor.gd`, `tests/selfplay/scenarios/conveyor.gd`.
+- [ ] **The change:**
+  - Each tick, `take_in(mouth)` takes scrap from the field.
+  - Lots move along the belt, and at the end `machine.accept()` is called.
+  - When `accept` refuses, the belt stalls. When the belt is full, scrap stays on the floor.
+- [ ] **What you see:** scrap swept into the mouth rides the belt.
+- [ ] **Unit:** with a stub machine that refuses, the belt stalls, its lots stay put and `conveyor_stalled(true)` is sent once. With a stub that accepts, lots arrive in the order they entered.
+- [ ] **Live:** `--selfplay=conveyor` puts 50 units in the mouth. It passes when the stub machine receives 50 units within the belt's length divided by its speed, plus 1 second.
+- [ ] **Perf:** not applicable. The belt holds a fixed number of lots.
+
+### 2.3 The mint machine
+
+- [ ] **Depends on:** 2.2.
+- [ ] **Files:** `features/machine/mint_machine.gd`, `data/stats.tres` (machine bases from the art pass's table), `tests/unit/test_mint_machine.gd`, `tests/selfplay/scenarios/mint.gd`.
+- [ ] **The change:** the hopper, batch, melt and stamp of architecture 7.11. Coins are credited with source `&"press"`. A tap on the machine starts a batch early.
+- [ ] **What you see:** the machine fills and, after the melt time, coins go up on the HUD. Its look comes in 2.4.
+- [ ] **Unit:**
+  - A mixed batch of 30 tin and 10 copper pays `30 × tin + 10 × copper`, times `COIN_YIELD`.
+  - A batch takes the cheapest metal first.
+  - `accept` refuses past `HOPPER_CAPACITY`.
+  - `start_early` with an empty hopper does nothing.
+- [ ] **Live:** `--selfplay=mint --seed=4` puts 60 tin units in the conveyor's mouth. It passes when `wallet.coins` rises by exactly the expected amount within the belt time plus `MELT_TIME` plus 1 second.
+- [ ] **Perf:** not applicable.
+
+### 2.4 The machine's look and the coin pile (review)
+
+- [ ] **Depends on:** 2.3 and 1.9.
+- [ ] **Files:** `features/machine/mint_machine.tscn`, `presentation/coin_pickup.gd`, `run/pool.gd`, `presentation/coin_pile.gd`, `tests/unit/test_pool.gd`.
+- [ ] **The change:**
+  - The machine glows and shakes while melting, shows a gauge and dings when done.
+  - Pooled coin pickups fly to the coin pile, in each metal's look.
+  - The pile grows with `wallet.coins`.
+  - Self-play reports the most pickups in use at once.
+- [ ] **What you see:** the press stamps a batch and coins fly onto a growing pile.
+- [ ] **Unit:** `Pool` reuses nodes and never makes more than its size.
+- [ ] **Live:** `--selfplay=mint --shots=/tmp/m2` passes as in 2.3. The most pickups in use is at most the pool's size.
+- [ ] **Perf:** the frame time while a batch of 500 units is stamped stays under the baseline plus 3 ms at the 95th percentile.
+- [ ] **Review:** the machine reads as working from the camera. The ding is satisfying.
+
+### 2.5 The fence
+
+- [ ] **Depends on:** 2.3 and 1.10.
+- [ ] **Files:** `features/machine/fence.gd`, `locations/basement/basement.tscn` (the fence placed), `data/stats.tres` (`FENCE_RATE`), `tests/selfplay/scenarios/fence.gd`.
+- [ ] **The change:** clicking the fence turns all coins into `coins × FENCE_RATE` cash (architecture 7.12).
+- [ ] **What you see:** coins go to 0, and cash goes up.
+- [ ] **Live:** `--selfplay=fence` starts with 100 coins and clicks the fence. It passes when coins are 0 and cash is `100 × FENCE_RATE`, with source `&"fence"`.
+- [ ] **Perf:** not applicable.
+
+### 2.6 The auto-player and the full loop (playtest)
+
+- [ ] **Depends on:** 2.5 and 1.7.
+- [ ] **Files:** `tests/selfplay/autoplayer.gd`, `tests/selfplay/scenarios/loop.gd`, `tests/selfplay/scenarios/pacing.gd`, `data/pacing_targets.tres`, `tests/selfplay/run_all.sh`.
+- [ ] **The change:**
+  - The auto-player orders, smashes, sweeps into the mouth, cashes out at the fence and orders used junk with its earnings.
+  - The `pacing` scenario prints the time of first coins, first cash and first paid order.
+- [ ] **What you see:** the game plays itself through whole loops.
+- [ ] **Live:** `--selfplay=loop --seed=5 --speed=4` runs 3 game minutes. It passes when:
+  - at least one used-junk order is paid with cash that came from the fence;
+  - no income comes from `cheat`;
+  - the conveyor is never stalled for more than 10 seconds in a row.
+- [ ] **Perf:** frame time over the whole loop run. Fail if the 95th percentile is over the baseline plus 4 ms.
+- [ ] **Playtest:** you play 10 minutes from a fresh start. Write down where it drags, as development plan step 3 describes.
+
+**Milestone 2 done when:** `tests/selfplay/run_all.sh` passes every scenario from both milestones, and the playtest notes are written into this file.
+
+---
+
+## What stays unproven after these milestones
+
+- **Fun of the whole loop with danger.** Bots and the tank's hearts arrive in milestone 3. These milestones only prove the loop works and feels good to touch.
+- **Phone performance.** Every perf number here is measured on the Mac. The first phone check is planned after milestone 3, as the rewrite plan says.
+- **Pacing beyond the first minutes.** Without upgrades, the pacing report covers only the first coins and first cash. The targets for the first upgrade and the robot vacuum are tested in milestone 4.
