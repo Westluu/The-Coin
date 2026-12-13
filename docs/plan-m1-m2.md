@@ -221,6 +221,8 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
   - The panel opens on the signpost's left, so it never covers the delivery pad on the right.
   - The signpost and the pad sit forward of the gate, so the camera sees them.
   - Self-play clicks move the mouse, press and release, each on its own drawn frame. At speed 8, a press and its release in one frame never reached the button.
+  - **First review:** the signpost wasn't obvious enough as the place to order. It is now bigger, with a green "ORDERS" label above it. A glowing green arrow (Kenney's `arrow-rounded`) bobs above the label whenever something can be ordered. The signpost brightens and grows under the pointer. Its heights come from the model's measured size.
+  - Self-play's window ignores the real mouse (`mouse_passthrough`), so moving your own mouse can't mix with a scenario's clicks.
   - Every self-play window now stays on top while it runs. `boot` fails, rather than passing, when no frames were drawn. That happens when the window is on another desktop.
 
 ### 1.8 Scrap field: bursts

@@ -71,6 +71,8 @@ func _ready() -> void:
 	# macOS doesn't draw covered windows, and screenshots and frame costs need drawn
 	# frames, so the self-play window stays on top while it runs.
 	get_window().always_on_top = true
+	# The real mouse passes through the window, so it can't mix with the scenario's input.
+	get_window().mouse_passthrough = true
 	DisplayServer.window_move_to_foreground()
 	await get_tree().process_frame
 	_scenario.world = get_tree().current_scene

@@ -89,6 +89,10 @@ func _on_flow_changed(_from: Flow.State, to: Flow.State) -> void:
 		_arriving_left = ARRIVING_SECONDS
 
 
+func _process(_delta: float) -> void:
+	gate_signpost.attention = location.orders.any(func(def: OrderDef) -> bool: return orders.can_order(def))
+
+
 func _physics_process(delta: float) -> void:
 	if flow.state == Flow.State.ARRIVING:
 		_arriving_left -= delta
