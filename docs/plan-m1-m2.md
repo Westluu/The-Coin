@@ -158,6 +158,11 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
   - `Game` sets `Controls.mapping` from `Flow.allows`.
   - `MALLET_REACH` starts at 0.95, the skeleton's reach.
   - There is no whoosh sound yet. `Sfx` arrives with juice in 1.9.
+  - **First review, Dec 13, 2026:** the glove and mallet were built from primitive shapes in code and looked wrong. They are now one model, `art/models/glove/glove_mallet.glb`.
+    - The model is made in Blender by `art_src/glove/build_glove_mallet.py`, which also saves an editable `glove_mallet.blend`.
+    - It is posed after `prototypes/art-pass/art_src/mallet.png`: a barrel head with riveted iron bands, and a white four-fingered fist with a red cuff.
+    - Its origin is the grip, so the game only moves and rotates it.
+    - No free CC0 cartoon glove matched the reference. Poly Pizza's gloves are realistic hands.
 
 ### 1.6 Junk, the yard and smashing
 

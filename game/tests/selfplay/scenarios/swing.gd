@@ -17,7 +17,7 @@ var _aim_index := -1
 
 func start() -> void:
 	seconds = FIRST_PRESS + APART * AIMS.size() + 0.5
-	shot_times = [FIRST_PRESS + 0.06]
+	shot_times = [FIRST_PRESS - 0.1, FIRST_PRESS + 0.07, FIRST_PRESS + 0.14]
 	for i in AIMS.size():
 		_presses.append(FIRST_PRESS + i * APART)
 		_presses.append(FIRST_PRESS + i * APART + EXTRA_PRESS_AFTER)
