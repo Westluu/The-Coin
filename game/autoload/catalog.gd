@@ -42,6 +42,10 @@ func metals() -> Array[MetalDef]:
 	return out
 
 
+func junk(id: StringName) -> JunkDef:
+	return _find("JunkDef", id)
+
+
 func has_metal(id: StringName) -> bool:
 	return _by_type.get("MetalDef", {}).has(id)
 

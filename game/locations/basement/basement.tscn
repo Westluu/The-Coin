@@ -27,7 +27,7 @@ position = Vector3(0, 11.5, 11)
 fov = 34.0
 script = ExtResource("3")
 
-[node name="Yard" parent="." instance=ExtResource("4")]
+[node name="Scenery" parent="." instance=ExtResource("4")]
 
 [node name="Tank" parent="." instance=ExtResource("5")]
 unique_name_in_owner = true

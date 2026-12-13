@@ -14,6 +14,8 @@ var stats := Stats.new()
 var rng := RandomNumberGenerator.new()
 var wallet := Wallet.new()
 var smash := Smash.new()
+var yard := Yard.new()
+var scrap_field := ScrapField.new()
 
 @onready var glove: Glove = %Glove
 
@@ -30,11 +32,16 @@ func setup(location_: LocationDef, state_: RunState, profile_: ProfileState, flo
 	add_child(wallet)
 	wallet.setup(state.wallet)
 	wallet.changed.connect(Events.money_changed.emit)
-	smash.name = "Smash"
-	add_child(smash)
+	for system: Node in [smash, yard, scrap_field]:
+		system.name = system.get_script().get_global_name()
+		add_child(system)
 	rebuild_stats()
-	smash.setup(stats)
+	smash.setup(stats, yard)
 	smash.smashed.connect(Events.smashed.emit)
+	yard.junk_hit.connect(Events.junk_hit.emit)
+	yard.junk_broke.connect(func(junk: Junk) -> void:
+		scrap_field.burst(junk.position, junk.def.metal, junk.scrap_units()))
+	scrap_field.burst_out.connect(Events.scrap_burst.emit)
 	glove.setup(stats)
 	glove.swung.connect(smash.resolve)
 	flow.state_changed.connect(_on_flow_changed)

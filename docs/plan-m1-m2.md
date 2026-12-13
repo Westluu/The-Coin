@@ -146,8 +146,8 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
 - [x] **What you see:** the glove follows the mouse, and a left click swings the mallet.
 - [x] **Live:** `--selfplay=swing` presses `smash` 5 times through `Input.action_press`, more than one swing apart. The pass condition is exactly 5 calls to `resolve`, each at the scripted aim point to within 0.1. Pressing again during a swing adds no call.
 - [x] **Perf:** not applicable. The glove is one node.
-- [ ] **Review:** the swing feels the same as in the skeleton.
-- **Built Dec 13, 2026, waiting for review.** Evidence:
+- [x] **Review:** the swing feels the same as in the skeleton.
+- **Done Dec 13, 2026, approved in review after the glove model.** Evidence:
   - `swing` passes at speed 1 and 8 with 5 swings resolved from 10 presses, each at its aim point.
   - With the swing guard removed, `swing` fails with 10 resolves. The scenario's extra press comes 0.1 s into each swing: after the impact and before a new swing may start. A press at 0.05 s couldn't catch it, because it only restarted a swing that hadn't landed yet.
   - `boot` and the unit tests still pass.
@@ -166,21 +166,32 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
 
 ### 1.6 Junk, the yard and smashing
 
-- [ ] **Depends on:** 1.5.
-- [ ] **Files:** `features/junk/{junk_def.gd,junk.gd,yard.gd,smash.gd}`, `data/junk/{tin_can,bent_fork,kettle}.tres`, `data/metals/copper.tres`, `tests/selfplay/scenarios/smash.gd`, `tests/unit/test_smash.gd`.
-- [ ] **The change:**
+- [x] **Depends on:** 1.5.
+- [x] **Files:** `features/junk/{junk_def.gd,junk.gd,yard.gd,smash.gd}`, `data/junk/{tin_can,bent_fork,kettle}.tres`, `data/metals/copper.tres`, `tests/selfplay/scenarios/smash.gd`, `tests/unit/test_smash.gd`.
+- [x] **The change:**
   - `Yard.spawn`, `in_circle` and `clear`.
   - `Junk.hit(power)` takes hits away and breaks at 0. It sends `junk_hit`.
   - `Smash.resolve` hits everything within `MALLET_REACH` with `MALLET_POWER` and counts a combo.
   - Exploding junk chains.
   - When junk breaks, it calls a stub `ScrapField.burst` that only counts units, until 1.8.
-- [ ] **What you see:** junk dropped by a scenario breaks after its number of hits.
-- [ ] **Unit:** with a fixed seed, `resolve` at a point hits only junk within reach. An exploding item breaks its neighbours within its blast and no others.
-- [ ] **Live:** `--selfplay=smash --seed=1` spawns 6 junk items and aims the glove at each until it breaks. It passes when:
+- [x] **What you see:** junk dropped by a scenario breaks after its number of hits.
+- [x] **Unit:** with a fixed seed, `resolve` at a point hits only junk within reach. An exploding item breaks its neighbours within its blast and no others.
+- [x] **Live:** `--selfplay=smash --seed=1` spawns 6 junk items and aims the glove at each until it breaks. It passes when:
   - every item breaks;
   - the number of `junk_hit` events equals the sum of the items' `hits`;
   - the units sent to the burst stub equal the sum of `scrap_units`.
-- [ ] **Perf:** not applicable. The yard holds only dozens of items.
+- [x] **Perf:** not applicable. The yard holds only dozens of items.
+- **Done Dec 13, 2026.** Evidence:
+  - Unit runner: `33 passed`. Six smash tests cover reach, breaking, blast radius, chains, combo and shiny scrap.
+  - `smash --seed=1` passes with 18 `junk_hit` events and 60 scrap units. It also passes at speed 8.
+  - If junk never breaks, `smash` fails all three of its checks.
+
+  Notes:
+  - The junk kinds are a tin bucket, an old cog and a bent pipe (copper). They replace the tin can, bent fork and kettle, because the Kenney packs have no fork or kettle model. The bent pipe still has the pack's grey-blue colour.
+  - A blast breaks everything within 1.8 and chains breadth first.
+  - The combo counts swings in a row that hit something.
+  - The skeleton's scenery node is renamed `Scenery`, so `Yard` names the system.
+  - The check for unbroken pieces first ran through a typed lambda. That errors on freed junk, so the check never really ran. It is a plain loop now.
 
 ### 1.7 Orders and the gate signpost (review)
 

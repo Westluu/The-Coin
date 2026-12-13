@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="JunkDef" format=3]
+
+[ext_resource type="Script" path="res://features/junk/junk_def.gd" id="1"]
+[ext_resource type="PackedScene" path="res://art/models/survival-kit/bucket.glb" id="2"]
+[ext_resource type="Resource" path="res://data/metals/tin.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"tin_bucket"
+title = "Tin bucket"
+model = ExtResource("2")
+size = 4.5
+hits = 2
+metal = ExtResource("3")
+scrap_units = 8

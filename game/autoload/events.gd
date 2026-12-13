@@ -6,3 +6,5 @@ extends Node
 signal flow_changed(from: Flow.State, to: Flow.State)
 signal money_changed(currency: Price.Currency, amount: float, delta: float, source: StringName)
 signal smashed(at: Vector3, things_hit: int, combo: int)
+signal junk_hit(kind: StringName, at: Vector3, broke: bool)
+signal scrap_burst(at: Vector3, metal: MetalDef, units: int)

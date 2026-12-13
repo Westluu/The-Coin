@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="JunkDef" format=3]
+
+[ext_resource type="Script" path="res://features/junk/junk_def.gd" id="1"]
+[ext_resource type="PackedScene" path="res://art/models/factory-kit/pipe-large-bend.glb" id="2"]
+[ext_resource type="Resource" path="res://data/metals/copper.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"bent_pipe"
+title = "Bent pipe"
+model = ExtResource("2")
+size = 0.7
+hits = 4
+metal = ExtResource("3")
+scrap_units = 10
