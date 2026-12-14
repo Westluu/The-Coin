@@ -45,6 +45,7 @@ func setup(location_: LocationDef, state_: RunState, profile_: ProfileState, flo
 	yard.junk_hit.connect(Events.junk_hit.emit)
 	yard.junk_broke.connect(func(junk: Junk) -> void:
 		scrap_field.burst(junk.position, junk.def.metal, junk.scrap_units()))
+	scrap_field.setup(rng)
 	scrap_field.burst_out.connect(Events.scrap_burst.emit)
 	orders.setup(state.orders, wallet, yard, flow, rng)
 	orders.drop_zone = drop_zone.position

@@ -209,8 +209,8 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
   - An order you can't afford changes nothing.
 - [x] **Live:** `--selfplay=order --seed=3` clicks the signpost and picks the rusted heap through the UI. It passes when junk lands within 2 seconds, with a count inside the order's range. A second click before the recharge is refused.
 - [x] **Perf:** not applicable.
-- [ ] **Review:** opening the panel beside the signpost reads clearly from the camera.
-- **Built Dec 13, 2026, waiting for review.** Evidence:
+- [x] **Review:** opening the panel beside the signpost reads clearly from the camera.
+- **Done Dec 13, 2026, approved in review after the signpost was made more visible.** Evidence:
   - Unit runner: `38 passed`. Five order tests cover seeded contents, the heap's recharge, an unaffordable order, refusal outside Playing, and spending cash.
   - `order --seed=3` passes at speed 1 and speed 8. It clicks the signpost and the panel's button with real mouse events. The junk lands 0.63 s after the order (3 pieces, in range 3 to 5), and the second click during the recharge is refused.
   - Without the recharge check, `order` fails with 3 → 7 pieces. Without the glove's check for UI under the pointer, it fails because the panel clicks swing the mallet.
@@ -227,24 +227,39 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
 
 ### 1.8 Scrap field: bursts
 
-- [ ] **Depends on:** 1.6.
-- [ ] **Files:** `features/scrap/scrap_field.gd`, `data/metals/*.tres` (colours), `tests/unit/test_scrap_field.gd`, `tests/selfplay/scenarios/scrap_load.gd`.
-- [ ] **The change:**
+- [x] **Depends on:** 1.6.
+- [x] **Files:** `features/scrap/scrap_field.gd`, `data/metals/*.tres` (colours), `tests/unit/test_scrap_field.gd`, `tests/selfplay/scenarios/scrap_load.gd`.
+- [x] **The change:**
   - `ScrapField` as packed arrays with one MultiMesh per metal (architecture 6.2 and 7.9).
   - `burst` scatters pieces that bounce and settle on the fixed tick.
   - Past the cap of 1,500 pieces, new units merge into nearby pieces.
   - `total_units` and `clear`.
-- [ ] **What you see:** broken junk bursts into coloured scrap that settles on the floor.
-- [ ] **Unit:**
+- [x] **What you see:** broken junk bursts into coloured scrap that settles on the floor.
+- [x] **Unit:**
   - `total_units` is conserved through `burst` and merging.
   - The piece count never passes the cap.
-- [ ] **Live:** `--selfplay=smash` from 1.6, now with the real field. It passes when `total_units` equals the sum of `scrap_units` after everything settles.
-- [ ] **Perf:**
+- [x] **Live:** `--selfplay=smash` from 1.6, now with the real field. It passes when `total_units` equals the sum of `scrap_units` after everything settles.
+- [x] **Perf:**
   - **Metric:** the time of `ScrapField`'s tick.
   - **Probe:** the `scrap_load` scenario, which bursts until the cap is reached and runs 10 seconds.
   - **Baseline:** the frame time from 1.4.
   - **Fail:** the 95th-percentile tick over 1 ms, or the frame time's 95th percentile over the baseline plus 2 ms.
   - **Also record:** the same probe with 1,500 `Node3D` pieces, run once on a scratch branch, to confirm the decision in architecture 6.2. If nodes come within 20% of the arrays, write that into the decision log.
+- **Done Dec 13, 2026.** Evidence:
+  - Unit runner: `42 passed`. Four scrap tests check:
+    - units conserved through bursts, settling and merging;
+    - the cap holding;
+    - a new metal at the cap keeping each metal's units apart;
+    - pieces staying inside the yard.
+  - `smash --seed=1` passes with 60 units and nothing still moving. It also passes at speed 8.
+  - **Perf (`scrap_load`, M4 Mac):** cap reached at 7.0 s with at most 198 pieces moving. Scrap tick median 0.23 ms, p95 0.71 ms (limit 1 ms). Frame cost median 1.17 ms, p95 1.61 ms (limit 3.43 ms).
+  - What got it under the limits:
+    - Each MultiMesh has room for the whole cap, so adding a piece writes one slot.
+    - The tick loops only over moving pieces.
+    - Each piece's drawn size is cached.
+    - A burst at the cap finds its merge target once, not once per piece. That took the frame p95 from 3.0 ms to 1.6 ms.
+    - Shorter bounces cut the pieces in the air.
+  - **Nodes comparison** (scratch scenario, not committed): 1,500 `MeshInstance3D` pieces had a faster tick (p95 0.42 ms against 0.71 ms), because moving a node runs in C++. But the frame cost p95 was 3.17 ms against 1.61 ms, and only 42 fps against about 120 fps, from 1,500 draw calls. Recorded in the decision log.
 
 ### 1.9 Juice (review)
 

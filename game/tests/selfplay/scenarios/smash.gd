@@ -19,7 +19,7 @@ var _next_swing := START
 
 
 func start() -> void:
-	seconds = 10.0
+	seconds = 11.0
 	shot_times = [START, START + 4.0]
 	Events.junk_hit.connect(func(_kind: StringName, _at: Vector3, _broke: bool) -> void: _junk_hits += 1)
 
@@ -53,6 +53,8 @@ func check() -> Array[String]:
 		out.append("%d of %d pieces still unbroken" % [left, _junk.size()])
 	if _junk_hits != _hits_expected:
 		out.append("junk_hit fired %d times, expected %d" % [_junk_hits, _hits_expected])
+	if run.scrap_field.moving_count() > 0:
+		out.append("%d scrap pieces still moving at the end" % run.scrap_field.moving_count())
 	if run.scrap_field.total_units() != _units_expected:
 		out.append("scrap burst %d units, expected %d" % [run.scrap_field.total_units(), _units_expected])
 	return out

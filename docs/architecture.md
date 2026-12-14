@@ -715,6 +715,13 @@ game/
 
 ## Decision log
 
+### Milestone 1 build (Dec 13, 2026)
+
+- **Scrap stays as packed arrays and MultiMeshes (section 6.2), now measured.** With 1,500 pieces bursting 25 times a second:
+  - Arrays: scrap tick p95 0.71 ms, frame cost p95 1.61 ms, about 120 fps.
+  - One `MeshInstance3D` per piece: tick p95 0.42 ms, frame cost p95 3.17 ms, 42 fps.
+  - Nodes move faster, because the work runs in C++. Drawing 1,500 separate nodes costs far more than that. If the tick ever matters, move its loop to C++ or a compute shader, not to nodes.
+
 ### Phase 2 (Dec 13, 2026)
 
 - **The boss leaves a trophy.** Each beaten boss leaves one part, which goes into the profile as a decoration with a permanent bonus. The loot burst in BossWon is the payoff moment, and nothing else from it carries over.
