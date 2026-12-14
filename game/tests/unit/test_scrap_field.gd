@@ -76,7 +76,7 @@ func test_push_moves_only_the_strip_ahead_of_the_head() -> void:
 	# Sweep along +X from x = -3 to x = 3 at z = 0 with a 3 wide head: the tin pile at the
 	# origin is in the strip, the copper at z = 4 is not.
 	for k in 60:
-		field.push(Vector3(-3 + k * 0.1, 0, 0), Vector3(-3 + (k + 1) * 0.1, 0, 0), 3.0)
+		field.push(Vector3(-3 + k * 0.1, 0, 0), Vector3(-3 + (k + 1) * 0.1, 0, 0), Vector3.RIGHT, 3.0)
 		field.tick(1.0 / 60.0)
 	for i in field.piece_count():
 		var p: Vector3 = field._pos[i]
@@ -91,5 +91,52 @@ func test_push_without_moving_does_nothing() -> void:
 	field.burst(Vector3.ZERO, tin, 6)
 	_settle()
 	var before: Vector3 = field._pos[0]
-	field.push(Vector3(-0.2, 0, 0), Vector3(-0.2, 0, 0), 3.0)
+	field.push(Vector3(-0.2, 0, 0), Vector3(-0.2, 0, 0), Vector3.RIGHT, 3.0)
 	expect(field.moving_count() == 0 and field._pos[0] == before, "a still broom pushes nothing")
+
+
+func _sweep_right(from_x: float, to_x: float, z: float, width: float) -> void:
+	var steps := int((to_x - from_x) / 0.1)
+	for k in steps:
+		field.push(Vector3(from_x + k * 0.1, 0, z), Vector3(from_x + (k + 1) * 0.1, 0, z), Vector3.RIGHT, width)
+		field.tick(1.0 / 60.0)
+
+
+func test_pile_hugs_the_head() -> void:
+	field.burst(Vector3.ZERO, tin, 12)
+	_settle()
+	_sweep_right(-3.0, 3.0, 0.0, 3.0)
+	for i in field.piece_count():
+		var ahead: float = field._pos[i].x - 3.0
+		# Measured after the tick that follows the last push, when the pile has slid one
+		# more step at the broom's speed (0.1 m here).
+		expect(ahead >= 0.0 and ahead <= ScrapField.PILE_DEPTH + 0.11, "piece %d is %.2f ahead of the head" % [i, ahead])
+
+
+func test_funnel_draws_the_pile_to_the_middle() -> void:
+	field.burst(Vector3.ZERO, tin, 12)
+	_settle()
+	var spread_before := 0.0
+	for i in field.piece_count():
+		spread_before = maxf(spread_before, absf(field._pos[i].z))
+	_sweep_right(-3.0, 6.0, 0.0, 4.0)
+	var spread_after := 0.0
+	for i in field.piece_count():
+		spread_after = maxf(spread_after, absf(field._pos[i].z))
+	expect(spread_after < spread_before * 0.6, "pile narrowed from %.2f to %.2f" % [spread_before, spread_after])
+
+
+func test_pile_slides_on_after_the_broom_stops() -> void:
+	field.burst(Vector3.ZERO, tin, 6)
+	_settle()
+	_sweep_right(-3.0, 2.0, 0.0, 3.0)
+	var at_stop := 0.0
+	for i in field.piece_count():
+		at_stop = maxf(at_stop, field._pos[i].x)
+	expect(field.moving_count() > 0, "the pile is still sliding when the broom stops")
+	_settle()
+	var at_rest := 0.0
+	for i in field.piece_count():
+		at_rest = maxf(at_rest, field._pos[i].x)
+	expect(at_rest > at_stop + 0.05, "it slid on: %.2f -> %.2f" % [at_stop, at_rest])
+	expect(field.moving_count() == 0, "then it stopped")

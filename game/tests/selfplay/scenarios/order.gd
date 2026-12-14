@@ -74,7 +74,9 @@ func check() -> Array[String]:
 	var out: Array[String] = []
 	var run := (world as Game).run
 	if _ordered_at < 0.0:
-		out.append("the rusted heap was never ordered through the panel")
+		out.append("the rusted heap was never ordered through the panel (panel open: %s; hovered then: %s; pointer %s; clicked at %s; window %s)" % [
+			run.signpost_panel.visible, world.get_viewport().gui_get_hovered_control(), Controls.pointer, _press_at,
+			world.get_viewport().get_visible_rect().size])
 	elif _landed_at < 0.0 or _landed_at - _ordered_at > LAND_WITHIN:
 		out.append("junk landed %.2f s after the order, expected within %.1f" % [_landed_at - _ordered_at, LAND_WITHIN])
 	if _count_after_first < _heap.junk_count.x or _count_after_first > _heap.junk_count.y:

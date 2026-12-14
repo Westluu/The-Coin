@@ -369,6 +369,14 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
   - A bounding-box check turns away pieces outside the strip, which took push p95 from 1.5 to 0.6 ms.
   - The sweep scenario eases each stroke in and out like a hand. A stroke that stopped dead at full speed flung the pile 1.5 m past the box.
   - `scrap_load` was briefly given a sweep. That mixed 1.8's burst probe with this one, so it is back as it was and the sweep has its own probe.
+  - **Reviewer agent's findings, fixed:**
+    - The pile rode about 1 m ahead of the drawn broom. The broom was drawn trailing the aim while push used the raw aim, and pieces stayed where they entered the strip. Now the broom is drawn exactly at the push point, and push gathers every piece in the strip against the head (pile depth 0.4 m).
+    - Push now uses the glove's smoothed direction (`swept(from, to, dir, width)`), as Prototype 3 did, so mouse jitter can't swing the bar sideways for a tick.
+    - A sweep can't start over a UI panel.
+    - New unit tests cover the pile hugging the head, the funnel narrowing the pile, and the pile sliding on after the broom stops. The funnel and carry mutants now fail them. A width mutant still passes, because the bounding-box cull also uses the width.
+    - The `order` scenario now logs the panel state, hovered control, pointer and window size when nothing was ordered.
+  - **Open for the user:** the scrap tick while sweeping a full 1,500-piece field is p95 1.0 to 1.2 ms. That is at or just over 1.8's 1 ms tick limit, which the plan's literal probe would apply. The reviewer flagged moving the sweep to its own probe as sidestepping that limit.
+  - Seen in a screenshot, from before this step: scrap passes through Bubbles' bowl. The tank's collision comes with milestone 3.
   - `order` failed once inside `run_all` (a signpost click swung instead) and never again in 8 runs. It now records where any stray swing landed and where it aimed, so a repeat explains itself.
 
 ### 2.2 The conveyor

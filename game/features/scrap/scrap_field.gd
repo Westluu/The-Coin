@@ -24,7 +24,7 @@ const YARD_LIMIT := Vector2(9.3, 5.9)
 const SLIDE_DRAG := 6.0         ## how fast swept scrap slows on the floor, per second
 const STOP_SPEED := 0.05        ## slower than this on the floor, a piece stops
 const TICK := 1.0 / 60.0        ## the fixed tick: a push's speed is its distance per tick
-const PILE_DEPTH := 0.45        ## how far in front of the broom head the pile reaches
+const PILE_DEPTH := 0.4         ## how far in front of the broom head the pile reaches
 const PILE_FRONT := 0.12        ## the nearest a piece sits to the head
 const FUNNEL := 0.04            ## share of its offset a piece moves toward the middle per tick
 const MAX_CARRY := 6.0          ## fastest a flick sends scrap sliding
@@ -196,17 +196,17 @@ func _add(at: Vector3, v: Vector3, m: int, units: int) -> void:
 	_write(i)
 
 
-## The broom moved from `from` to `to` this tick. Its head is a bar `width` wide across
-## that direction: pieces on the floor in the swept strip pile up just in front of the head,
+## The broom moved from `from` to `to` this tick, facing `dir`. Its head is a bar `width`
+## wide across `dir`: pieces on the floor in the swept strip are gathered against the head,
 ## drift toward its middle, and slide at the broom's speed, so a stop or a flick lets the
-## pile slide off. A broom that didn't move pushes nothing.
-func push(from: Vector3, to: Vector3, width: float) -> void:
+## pile slide off. A broom that didn't move forward pushes nothing.
+func push(from: Vector3, to: Vector3, dir: Vector3, width: float) -> void:
 	var started := Time.get_ticks_usec()
 	var move := Vector3(to.x - from.x, 0, to.z - from.z)
-	var reach := move.length()
+	dir = Vector3(dir.x, 0, dir.z).normalized()
+	var reach := move.dot(dir)
 	if reach < 0.001:
 		return
-	var dir := move / reach
 	var side := Vector3(-dir.z, 0, dir.x)
 	var half := width * 0.5
 	var carried := (move / TICK).limit_length(MAX_CARRY)
@@ -225,10 +225,9 @@ func push(from: Vector3, to: Vector3, width: float) -> void:
 		var across := rel.dot(side)
 		if absf(across) > half or along < -reach - 0.1 or along > PILE_DEPTH:
 			continue
-		# Each piece keeps its own depth in the pile, so they don't line up in a row.
+		# Gathered against the head, each piece at its own depth so they don't line up.
 		var place := PILE_FRONT + (PILE_DEPTH - PILE_FRONT) * float(i % 7) / 7.0
-		if along < place:
-			p += dir * (place - along)
+		p += dir * (place - along)
 		p -= side * across * FUNNEL
 		p.x = clampf(p.x, -YARD_LIMIT.x, YARD_LIMIT.x)
 		p.z = clampf(p.z, -YARD_LIMIT.y, YARD_LIMIT.y)

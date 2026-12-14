@@ -413,7 +413,7 @@ You. The pointer's actor in the workshop.
 
 - **Owns:** its swing timing and which tool is out (mallet or broom).
 - **Reads:** `Controls.aim()`. Stats `MALLET_REACH` and `BROOM_WIDTH`.
-- **Interface:** signals `swung(at)` and `swept(from, to, width)`. `Run` turns them into `smash.resolve(at)` and `scrap_field.push(...)`.
+- **Interface:** signals `swung(at)` and `swept(from, to, dir, width)`, where `dir` is smoothed. `Run` turns them into `smash.resolve(at)` and `scrap_field.push(...)`.
 - **Events:** none. Smash and the broom send their own.
 - **Notes:** it does nothing unless `flow.allows(GLOVE)` and the room is the workshop. The left button smashes and holding the right button sweeps, as in Prototype 3.
 
@@ -423,7 +423,7 @@ All loose scrap, as data (section 6.2).
 
 - **Owns:** packed arrays of position, velocity, metal and units, and the MultiMesh that draws them.
 - **Reads:** `MetalDef` for colours.
-- **Interface:** `burst(at, metal, units)`. `push(from, to, width)` for the broom. `pull(at, radius, toward, strength)` for robot vacuums and magnets. `take_in(zone: Rect2) -> Array[ScrapLot]`, which removes and returns the pieces inside the conveyor's mouth. `total_units()`. `clear()`.
+- **Interface:** `burst(at, metal, units)`. `push(from, to, dir, width)` for the broom. `pull(at, radius, toward, strength)` for robot vacuums and magnets. `take_in(zone: Rect2) -> Array[ScrapLot]`, which removes and returns the pieces inside the conveyor's mouth. `total_units()`. `clear()`.
 - **Events:** `scrap_burst(at, metal, units)`.
 - **Notes:** there is one row per visible piece, capped (say 1,500). Past the cap, new scrap merges into nearby rows by adding units, so piece count stays fixed while the numbers grow. The rows move on the fixed tick.
 

@@ -7,8 +7,9 @@ extends Node3D
 ## what was hit. Swing timing runs on the fixed tick; the look follows in _process.
 
 signal swung(at: Vector3)
-## The broom's head moved from `from` to `to` this tick, pressed to the floor.
-signal swept(from: Vector3, to: Vector3, width: float)
+## The broom's head moved from `from` to `to` this tick, pressed to the floor, facing `dir`
+## (smoothed, so the mouse's jitter doesn't swing the bar).
+signal swept(from: Vector3, to: Vector3, dir: Vector3, width: float)
 
 const SWING_DOWN := 0.07   ## Seconds from raised to impact.
 const SWING_UP := 0.16
@@ -71,13 +72,15 @@ func tick(delta: float) -> void:
 	var active := Controls.mapping == Controls.Mapping.GLOVE
 	if Controls.take_smash() and active:
 		_click()
-	var sweeping := active and Input.is_action_pressed("sweep")
+	var held := active and Input.is_action_pressed("sweep")
+	# A sweep starts only on the floor, not over a panel; once started it carries on.
+	var sweeping := held and (_sweeping or get_viewport().gui_get_hovered_control() == null)
 	var head := Controls.aim()
 	if sweeping and _sweeping:
-		swept.emit(_broom_head, head, _width)
 		var moved := Vector3(head.x - _broom_head.x, 0, head.z - _broom_head.z)
 		if moved.length() > 0.002:
 			_broom_dir = _broom_dir.slerp(moved.normalized(), 1.0 - exp(-BROOM_TURN * delta)).normalized()
+		swept.emit(_broom_head, head, _broom_dir, _width)
 	_sweeping = sweeping
 	_broom_head = head
 	_t += delta
@@ -94,6 +97,7 @@ func _process(delta: float) -> void:
 	_ring.visible = not _sweeping
 	_broom_rig.visible = _sweeping
 	_broom_rig.rotation.y = atan2(-_broom_dir.x, -_broom_dir.z)
+	_broom_rig.position = aim  # drawn exactly where it pushes; only the mallet trails
 	_ring.position = aim + Vector3(0, 0.02, 0)
 	_rig.position = _rig.position.lerp(aim, 1.0 - exp(-delta * FOLLOW))
 	var angle := RAISED
@@ -151,7 +155,7 @@ func _set_width(width: float) -> void:
 func _build_broom() -> void:
 	_broom_rig = Node3D.new()
 	_broom_rig.visible = false
-	_rig.add_child(_broom_rig)
+	add_child(_broom_rig)
 	_broom_head_model = BROOM.instantiate()
 	_broom_rig.add_child(_broom_head_model)
 	var hand: Node3D = MODEL.instantiate()
