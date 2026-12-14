@@ -28,6 +28,7 @@ func setup(state: RunState.TankState, stats: Stats) -> void:
 	_stats = stats
 	if _state.hearts <= 0:
 		_state.hearts = most()  # a new run starts full
+	_state.hearts = mini(_state.hearts, most())  # a save can't hold more than the tank does
 
 
 ## The most half hearts: TANK_HEARTS × 2.

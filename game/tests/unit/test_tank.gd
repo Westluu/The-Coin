@@ -42,6 +42,18 @@ func test_repair_free_fills_it() -> void:
 	expect(tank.hearts() == 6 and not tank.is_broken(), "full again")
 
 
+func test_loaded_hearts_never_exceed_the_most() -> void:
+	var loaded := RunState.TankState.new()
+	loaded.hearts = 99
+	var stats := Stats.new()
+	var base: Dictionary[Stat.Id, float] = {Stat.Id.TANK_HEARTS: 3.0}
+	stats.rebuild(base, {}, [], [])
+	var t := Tank.new()
+	t.setup(loaded, stats)
+	expect(t.hearts() == 6, "capped at 6: %d" % t.hearts())
+	t.free()
+
+
 func test_a_loaded_tank_keeps_its_hearts() -> void:
 	var loaded := RunState.TankState.new()
 	loaded.hearts = 2

@@ -43,7 +43,7 @@ Not in this milestone:
   - `hit(half_hearts, from) -> bool` and `repair_free()`. Signal `broken`.
   - In Playing, `broken` sends Flow to TankBroken. `Run` then loses the coin pile, clears the yard (junk, scrap, bots, the belt's lots) and repairs the tank for free. After about 3 seconds, Flow returns to Playing.
   - Cash, upgrades, the hopper and the batch are kept (architecture section 5).
-- [x] **What you see:** hearts top left. Bubbles flops when the tank breaks, then the workshop resets.
+- [x] **What you see:** hearts top left. When the tank breaks, the workshop resets after 3 s. Bubbles' flop comes with the juice in 3.4.
 - [x] **Unit:**
   - `hit` takes half hearts and breaks once at 0.
   - A broken tank takes no more hits.
@@ -65,6 +65,11 @@ Not in this milestone:
   - The HUD draws hearts top left (full, half or empty), from `tank_hit` and `tank_repaired`.
   - The error watcher caught the HUD asking the tank for hearts before the tank was set up. The tank is now set up right after the stats are built.
   - Bubbles' flop is presentation for 3.4.
+  - **Reviewer agent's findings, fixed:**
+    - The hearts strip (and the money box) kept Godot's default mouse filter, so clicks in the top-left corner, over the machine, were swallowed. Both now ignore the mouse.
+    - `game_over` couldn't fail on an early repair, a missing delay, or a wiped batch or cooldown. It now checks that game over lasts 3 s with the tank at 0 throughout, and that a melting batch and the heap's cooldown are kept. With the delay removed, it fails.
+    - Loaded hearts are capped at the most (`test_tank`).
+  - Left as they are, and noted: a save with 0 hearts loads full, the right outcome for a save made during game over. A break outside Playing leaves the tank at 0 until the boss fight handles it in milestone 5. Coin pickups already in the air still land on the emptied pile, which only affects the look.
 
 ### 3.2 Bots: the actor, its states and one kind
 
