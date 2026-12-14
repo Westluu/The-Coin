@@ -7,7 +7,6 @@ extends SelfPlayScenario
 const START := 2.0
 const SETTLE := 1.5
 const SWEEP_FOR := 6.0
-const BASELINE_P95_MS := 1.43  ## boot, step 1.4, M4 Mac
 const PUSH_LIMIT_MS := 1.0
 const FRAME_ALLOWANCE_MS := 2.0
 const STROKE := 1.2

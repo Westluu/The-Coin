@@ -60,6 +60,7 @@ var _shot_index := 0
 var _finished := false
 var _wrong_ticks := 0                ## Ticks whose length wasn't 1/60 s.
 var _frame_start_usec := 0
+var _frame_start_frame := 0
 var _last_tick_msec := 0  ## real time of the last tick that moved game time: the watchdog's clock
 const STALL_SECONDS := 5.0  ## no tick for this long in real time fails the run
 var _frame_logic_usec := 0
@@ -120,8 +121,11 @@ func _ready() -> void:
 ## won't do: macOS holds vsync on at the driver and the wait for it happens inside drawing.
 ## Metal reports no GPU time, so the GPU is not counted.
 func _mark_frame_start() -> void:
-	if _frame_start_usec == 0:
+	# A mark left from an earlier frame means that frame was never drawn (a covered window):
+	# start over, or the next drawn frame would be charged for the gap.
+	if _frame_start_usec == 0 or Engine.get_process_frames() > _frame_start_frame + 1:
 		_frame_start_usec = Time.get_ticks_usec()
+		_frame_start_frame = Engine.get_process_frames()
 
 
 func _frame_drawn() -> void:

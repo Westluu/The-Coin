@@ -4,7 +4,6 @@ extends SelfPlayScenario
 ## after the stamp passes the baseline plus 3 ms.
 
 const START := 2.0
-const BASELINE_P95_MS := 1.43  ## boot, step 1.4, M4 Mac
 const ALLOWANCE_MS := 3.0
 
 var _stamped_at := -1.0

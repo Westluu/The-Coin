@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1")
 targets = Dictionary[StringName, float]({
-&"first_coins": 45.0,
-&"first_cash": 60.0,
-&"first_earned_order": 75.0
+&"first_coins": 30.0,
+&"first_cash": 40.0,
+&"first_earned_order": 45.0
 })
 margin = 0.25

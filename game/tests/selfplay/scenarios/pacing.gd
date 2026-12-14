@@ -1,11 +1,11 @@
 extends SelfPlayScenario
 ## The pacing report: the auto-player plays from a fresh start, and the time of each first
 ## (first coins, first cash, first order paid with earned cash) is printed and compared with
-## data/pacing_targets.tres. Fails when a first misses its target by more than the margin.
+## tests/selfplay/pacing_targets.tres. Fails when a first misses its target by more than the margin.
 ## Later milestones add firsts (first upgrade, the robot vacuum, the goal).
 
 const START := 2.0
-const TARGETS: PacingTargets = preload("res://data/pacing_targets.tres")
+const TARGETS: PacingTargets = preload("res://tests/selfplay/pacing_targets.tres")
 
 var _player: AutoPlayer
 var _began := -1.0

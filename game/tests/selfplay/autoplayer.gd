@@ -3,10 +3,11 @@ extends RefCounted
 ## Plays like a simple person, through real input only (architecture 8.8). Each tick it does
 ## the first thing on this list it can:
 ##   1. smash the nearest junk that has landed;
-##   2. sweep loose scrap into the conveyor's mouth;
-##   3. tap the machine when a part batch waits and nothing else is left to feed it;
-##   4. cash out at the fence when there is nothing to smash or sweep;
-##   5. order: used junk when it can afford it, else the free rusted heap.
+##   2. cash out as soon as the coins would pay for the next used-junk order;
+##   3. sweep loose scrap into the conveyor's mouth;
+##   4. tap the machine when a part batch waits and nothing else is left to feed it;
+##   5. cash out at the fence when there is nothing to smash or sweep;
+##   6. order: used junk when it can afford it, else the free rusted heap.
 ## Aiming goes through Controls.scripted_aim; clicks on the signpost, its panel and the fence
 ## are mouse events carrying the self-play device, the same path a person's click takes.
 
@@ -43,6 +44,8 @@ func tick(delta: float) -> void:
 	if _time < _busy_until:
 		return
 	if _smash():
+		return
+	if _stroke_t < 0.0 and _cash_out_for_order():
 		return
 	if _sweep(delta):
 		return
@@ -128,10 +131,10 @@ func _scrap_to_sweep(mouth: Rect2) -> Vector3:
 	var best_d := INF
 	var c := Vector3(mouth.get_center().x, 0, mouth.get_center().y)
 	for i in field.piece_count():
-		var p: Vector3 = field._pos[i]
+		var p := field.position_of(i)
 		if p.y > 0.05 or mouth.has_point(Vector2(p.x, p.z)):
 			continue
-		outside += field._units[i]
+		outside += field.units_at(i)
 		var d := p.distance_squared_to(c)
 		if d < best_d:
 			best_d = d
@@ -149,6 +152,16 @@ func _tap_machine() -> bool:
 	actions.append("tap machine")
 	_busy_until = _time + 0.3
 	return true
+
+
+## Cash out early when it buys the next order: short of cash, but the coins would make it up.
+func _cash_out_for_order() -> bool:
+	var price := Catalog.order(&"used_junk").price.amount
+	var cash := run.wallet.amount(Price.Currency.CASH)
+	var coins := run.wallet.amount(Price.Currency.COINS)
+	if cash >= price or cash + coins * run.stats.value(Stat.Id.FENCE_RATE) < price:
+		return false
+	return _cash_out()
 
 
 func _cash_out() -> bool:
@@ -174,7 +187,6 @@ func _order() -> void:
 	if not run.signpost_panel.visible:
 		_click_world(run.gate_signpost.board_centre())
 	_clicks.append(pick.id)
-	actions.append("order %s" % pick.id)
 	_busy_until = _time + 1.0
 
 
@@ -198,6 +210,7 @@ func _run_clicks() -> bool:
 				var button := run.signpost_panel.button_for(target)
 				if button == null or not run.signpost_panel.visible:
 					return true  # the panel isn't open yet: drop this click
+				actions.append("order %s" % target)
 				_click_at = button.get_global_rect().get_center()
 			else:
 				_click_at = target

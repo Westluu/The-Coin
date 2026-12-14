@@ -31,6 +31,7 @@ var signpost_panel: SignpostPanel = preload("res://ui/signpost_panel.tscn").inst
 @onready var drop_zone: Marker3D = %DropZone
 
 var _arriving_left := 0.0
+var _queued: Array[Callable] = []
 
 
 func setup(location_: LocationDef, state_: RunState, profile_: ProfileState, flow_: Flow) -> void:
@@ -95,7 +96,7 @@ func _order_rows() -> Array[SignpostPanel.Row]:
 	for def in location.orders:
 		var wait := orders.cooldown(def)
 		var text := "%ds" % ceili(wait) if wait > 0.0 else ("Free" if def.price.amount == 0.0 else "$" + Money.format(def.price.amount))
-		rows.append(SignpostPanel.Row.of(def.id, def.title, text, orders.can_order(def), orders.order.bind(def)))
+		rows.append(SignpostPanel.Row.of(def.id, def.title, text, orders.can_order(def), queue.bind(orders.order.bind(def))))
 	return rows
 
 
@@ -124,9 +125,18 @@ func _process(_delta: float) -> void:
 ## The one game tick. Every rule moves here, in a fixed order, so runs repeat exactly.
 ## A tick of 0 s comes from hit-stop (time scale 0): no game time passes, so no rule runs.
 ## Systems have tick(delta) instead of _physics_process, so none can miss this guard.
+## A player's action from the UI (a panel button), run at the start of the next tick so every
+## rule runs inside the tick, in order.
+func queue(action: Callable) -> void:
+	_queued.append(action)
+
+
 func _physics_process(delta: float) -> void:
 	if delta == 0.0:
 		return
+	for action in _queued:
+		action.call()
+	_queued.clear()
 	glove.tick(delta)
 	orders.tick(delta)
 	yard.tick(delta)

@@ -537,6 +537,15 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
     - The delivery pad sat behind the signpost from the camera, so every swing at fresh junk clicked the signpost instead. The pad moved to (6.6, 1.2), front right.
     - A click counted as a UI click whenever the mouse rested on UI, even with a scripted aim. `Controls.pointer_over_ui()` now applies only when the pointer is what aims. Self-play also marks real-mouse events handled, so they can't reach the HUD.
   - Loop runs repeat only roughly. Clicks are paced by drawn frames, which vary with machine load at speed 4. The rules stay deterministic (same_result). The loop reports scrap tick, push time and piece counts. Two seed-1 runs once showed a frame p95 of about 10 ms, and reruns showed 2.9 ms. That points to machine load, but it is worth watching.
+  - **Milestone review by a reviewer agent.** 2.6 is ready for the playtest. Its findings, fixed:
+    - `run_all` passed or failed by chance. All five load scenarios compared against step 1.4's 1.43 ms baseline, but the workshop now holds a machine, a belt and a pile, and `boot` measures about 1.96 ms. There is now one `SelfPlayScenario.BASELINE_P95_MS` (2.0 ms, measured over five boot runs) with a note to re-measure it when the scenery grows.
+    - The frame-cost probe charged a skipped draw's gap to the next drawn frame, which explains the 10 ms and 70 ms outliers. A mark left from an earlier frame now starts over.
+    - The delivery pad hung off the right edge of the screen. It moved to (5.4, 1.2).
+    - The pacing targets couldn't catch a 2× slowdown. They are now 30, 40 and 45 s, and live beside their script in `tests/selfplay/pacing_targets.tres`, so an export without `tests/` carries neither.
+    - The auto-player sat on coins while it swept. It now cashes out as soon as the coins pay for the next used-junk order.
+    - A click on an order button ran `orders.order` from GUI input, outside the tick. Panel actions now go through `Run.queue` and run at the start of the next tick.
+    - The auto-player reads the scrap field through `position_of` and `units_at`, not its private arrays. It logs an order only when the click lands.
+  - `run_all.sh 1`: ALL PASS. Pacing, seed 1: 21.3 s, 24.3 s and 52.7 s. Seed 5: 21.4 s, 23.1 s and 33.4 s.
 
 **Milestone 2 done when:** `tests/selfplay/run_all.sh` passes every scenario from both milestones, and the playtest notes are written into this file.
 

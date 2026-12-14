@@ -4,7 +4,6 @@ extends SelfPlayScenario
 ## passes 1 ms, or the frame cost p95 passes the empty workshop's baseline plus 2 ms.
 
 const START := 2.0
-const BASELINE_P95_MS := 1.43  ## boot, step 1.4, M4 Mac
 const TICK_LIMIT_MS := 1.0
 const FRAME_ALLOWANCE_MS := 2.0
 

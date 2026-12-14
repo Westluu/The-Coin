@@ -18,7 +18,6 @@ var _junk_hits := 0
 var _next_swing := START
 var _frames: Array[float] = []
 
-const BASELINE_P95_MS := 1.43  ## boot, step 1.4, M4 Mac
 const JUICE_ALLOWANCE_MS := 3.0
 
 

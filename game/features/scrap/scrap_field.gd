@@ -113,6 +113,15 @@ func state_hash() -> int:
 	return hash([_pos, _metal, _units])
 
 
+## Where piece `i` is: for the auto-player and scenarios, which read but never write.
+func position_of(i: int) -> Vector3:
+	return _pos[i]
+
+
+func units_at(i: int) -> int:
+	return _units[i]
+
+
 func piece_count() -> int:
 	return _pos.size()
 

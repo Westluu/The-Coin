@@ -5,7 +5,6 @@ extends SelfPlayScenario
 ## never stalled more than 10 s in a row, and the frame cost stayed in budget.
 
 const START := 2.0
-const BASELINE_P95_MS := 1.43  ## boot, step 1.4, M4 Mac
 const ALLOWANCE_MS := 4.0
 const MAX_STALL := 10.0
 
