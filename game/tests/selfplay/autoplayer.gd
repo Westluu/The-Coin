@@ -61,18 +61,36 @@ func tick(delta: float) -> void:
 # 1. Smash -------------------------------------------------------------------------------
 
 func _smash() -> bool:
-	var target := _nearest_junk()
-	if target == null:
+	var target := _smash_target()
+	if target == Vector3.INF:
 		Input.action_release("smash")
 		return false
 	Input.action_release("sweep")
-	Controls.scripted_aim = target.position
+	Controls.scripted_aim = target
 	if Input.is_action_pressed("smash"):
 		Input.action_release("smash")
 	elif _time >= _next_swing:
 		Input.action_press("smash")
 		_next_swing = _time + SWING_EVERY
 	return true
+
+
+## An awake bot first (it is going for the tank), then a sleeping one (it pays most), then
+## the nearest junk. INF when there is nothing to smash.
+func _smash_target() -> Vector3:
+	var awake: Bot = null
+	var asleep: Bot = null
+	for bot in run.bots.pieces():
+		if not bot.is_asleep() and awake == null:
+			awake = bot
+		elif bot.is_asleep() and asleep == null:
+			asleep = bot
+	if awake:
+		return awake.position
+	if asleep:
+		return asleep.position
+	var junk := _nearest_junk()
+	return junk.position if junk else Vector3.INF
 
 
 func _nearest_junk() -> Junk:
@@ -177,7 +195,7 @@ func _cash_out() -> bool:
 # 5. Order -------------------------------------------------------------------------------
 
 func _order() -> void:
-	if run.yard.count() > 0:
+	if run.yard.count() > 0 or run.bots.pieces().size() > 0:
 		return
 	var used := Catalog.order(&"used_junk")
 	var heap := Catalog.order(&"rusted_heap")

@@ -92,3 +92,47 @@ func test_paid_order_spends_cash() -> void:
 	var cheap := _order(&"cheap", 15.0, 0.0)
 	expect(orders.order(cheap), "15 of 20 cash")
 	expect(is_equal_approx(state.wallet.cash, 5.0), "cash left: %s" % state.wallet.cash)
+
+
+func _with_bots(d: OrderDef, chance: float) -> OrderDef:
+	var line := WeightedBot.new()
+	line.bot = Catalog.bot(&"rusted_bot").duplicate()
+	line.bot.model = null
+	d.bots = [line]
+	d.bot_chance = chance
+	return d
+
+
+func test_same_seed_same_bots() -> void:
+	var bots := Bots.new()
+	var stats := Stats.new()
+	var base: Dictionary[Stat.Id, float] = {Stat.Id.TANK_HEARTS: 3.0}
+	stats.rebuild(base, {}, [], [])
+	var tank := Tank.new()
+	tank.setup(RunState.TankState.new(), stats)
+	bots.setup(rng, tank)
+	orders.setup(state.orders, wallet, yard, flow, rng, bots)
+	_with_bots(heap, 1.0)
+	orders.order(heap)
+	var first := bots.pieces().map(func(b: Bot) -> Array: return [b.def.id, b.position.snappedf(0.001), snappedf(b.timer, 0.001)])
+	expect(first.size() == 1, "chance 1 brings one bot: %d" % first.size())
+	for n in bots.get_children():
+		n.free()
+	rng.seed = 3
+	state.orders.cooldowns.clear()
+	for n in yard.get_children():
+		n.free()
+	orders.order(heap)
+	var again := bots.pieces().map(func(b: Bot) -> Array: return [b.def.id, b.position.snappedf(0.001), snappedf(b.timer, 0.001)])
+	expect(again == first, "seed 3 twice gives the same bot: %s vs %s" % [first, again])
+	bots.free()
+	tank.free()
+
+
+func test_no_bot_table_keeps_the_junk_roll() -> void:
+	orders.order(heap)
+	var plain := _contents()
+	before_each()
+	_with_bots(heap, 0.0)
+	orders.order(heap)
+	expect(_contents() == plain, "a bot table at chance 0 doesn't change the junk")

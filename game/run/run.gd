@@ -61,15 +61,16 @@ func setup(location_: LocationDef, state_: RunState, profile_: ProfileState, flo
 	bots.bot_warning.connect(Events.bot_warning.emit)
 	bots.bot_attacked.connect(Events.bot_attacked.emit)
 	bots.bot_broken.connect(func(bot: Bot) -> void:
+		scrap_field.burst(bot.position, bot.def.metal, bot.scrap_units())
 		Events.bot_broken.emit(bot.def.id, bot.position, bot.was_asleep_when_broken))
-	smash.setup(stats, yard)
+	smash.setup(stats, yard, bots)
 	smash.smashed.connect(Events.smashed.emit)
 	yard.junk_hit.connect(Events.junk_hit.emit)
 	yard.junk_broke.connect(func(junk: Junk) -> void:
 		scrap_field.burst(junk.position, junk.def.metal, junk.scrap_units()))
 	scrap_field.setup(rng)
 	scrap_field.burst_out.connect(Events.scrap_burst.emit)
-	orders.setup(state.orders, wallet, yard, flow, rng)
+	orders.setup(state.orders, wallet, yard, flow, rng, bots)
 	orders.drop_zone = drop_zone.position
 	orders.placed.connect(Events.order_placed.emit)
 	orders.delivered.connect(Events.delivery_landed.emit)

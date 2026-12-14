@@ -13,5 +13,6 @@ extends Resource
 @export var defend: DefendPart
 @export var metal: MetalDef
 @export var scrap_units := 40
+@export var asleep_bonus := 6  ## a bot broken before it wakes bursts this many times its scrap (5 to 10)
 @export var model: PackedScene
 @export var size := 1.0

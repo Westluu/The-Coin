@@ -79,3 +79,14 @@ func test_breaks_after_its_hits() -> void:
 func test_validator_refuses_a_short_windup() -> void:
 	var problems := " | ".join(Validator.check("res://tests/unit/fixtures/short_windup"))
 	expect(problems.contains("winds up for 0.3s"), problems)
+
+
+func test_a_sleeping_bot_pays_its_bonus() -> void:
+	var asleep := bots.spawn(def, Vector3(3, 0, 0))
+	asleep.hit(2)
+	expect(asleep.scrap_units() == def.scrap_units * def.asleep_bonus, "asleep: %d" % asleep.scrap_units())
+	var awake := bots.spawn(def, Vector3(-3, 0, 0))
+	awake.timer = 0.0
+	_run(1.0)
+	awake.hit(2)
+	expect(awake.scrap_units() == def.scrap_units, "awake: %d" % awake.scrap_units())

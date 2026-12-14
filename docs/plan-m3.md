@@ -109,15 +109,28 @@ Not in this milestone:
 
 ### 3.3 Bots in orders, smashing bots
 
-- [ ] **Files:** `features/orders/order_def.gd` (bot table and chance), `data/orders/*.tres`, `features/junk/smash.gd` (bots in the swing), `tests/selfplay/scenarios/bot_smash.gd`.
-- [ ] **The change:**
+- [x] **Files:** `features/orders/order_def.gd` (bot table and chance), `data/orders/*.tres`, `features/junk/smash.gd` (bots in the swing), `tests/selfplay/scenarios/bot_smash.gd`.
+- [x] **The change:**
   - Orders roll bots with the run's rng. Rusted heaps bring rusted bots.
   - A swing hits bots in reach as well as junk.
   - A bot broken while still asleep bursts 5 to 10 times a junk item's scrap. One broken awake bursts its plain scrap.
-- [ ] **What you see:** some deliveries hold a sleeping bot. Smashing it early pays well.
-- [ ] **Unit:** the same seed gives the same bots in a delivery, and the sleeping-bot payout multiplies the scrap.
-- [ ] **Live:** `bot_smash` smashes one sleeping and one awake rusted bot. It passes when their scrap units match the expected payouts.
-- [ ] **Perf:** not applicable.
+- [x] **What you see:** some deliveries hold a sleeping bot. Smashing it early pays well.
+- [x] **Unit:** the same seed gives the same bots in a delivery, and the sleeping-bot payout multiplies the scrap.
+- [x] **Live:** `bot_smash` smashes one sleeping and one awake rusted bot. It passes when their scrap units match the expected payouts.
+- [x] **Perf:** not applicable.
+- **Built Dec 13, 2026.** Evidence:
+  - Unit runner: `84 passed`. New tests:
+    - the same seed brings the same bot (kind, spot and wake time);
+    - a bot table at chance 0 leaves the junk roll unchanged;
+    - a sleeping bot pays `scrap_units × asleep_bonus` and an awake one pays plain scrap.
+  - `bot_smash` passes at speed 1 and speed 8. The bursts are `[60, 10]` (10 × 6 for the sleeping bot, 10 for the awake one), and both bots are gone.
+  - `run_all.sh 1`: ALL PASS. The loop now runs with bots arriving in orders.
+
+  Notes:
+  - `OrderDef` gains `bots: Array[WeightedBot]` and `bot_chance`. The bot roll always happens after the junk, so a seed gives the same delivery. The rusted heap brings a rusted bot 35% of the time, and used junk 50% of the time, until 3.5's wandering bot.
+  - A swing hits bots in reach as well as junk, and a blast hits both.
+  - `BotDef.asleep_bonus` is 6 for the rusted bot (the design's 5 to 10).
+  - The auto-player smashes an awake bot first, then a sleeping one, then junk, and doesn't order while a bot is in the yard. This is the simple version of 3.6, added now so the loop stays honest with bots arriving.
 
 ### 3.4 The warning and the juice of danger
 

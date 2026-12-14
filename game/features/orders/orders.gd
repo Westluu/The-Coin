@@ -16,14 +16,16 @@ var drop_zone := Vector3.ZERO  ## centre of the delivery pad, set by Run from th
 var _state: RunState.OrdersState
 var _wallet: Wallet
 var _yard: Yard
+var _bots: Bots
 var _flow: Flow
 var _rng: RandomNumberGenerator
 
 
-func setup(state: RunState.OrdersState, wallet: Wallet, yard: Yard, flow: Flow, rng: RandomNumberGenerator) -> void:
+func setup(state: RunState.OrdersState, wallet: Wallet, yard: Yard, flow: Flow, rng: RandomNumberGenerator, bots: Bots = null) -> void:
 	_state = state
 	_wallet = wallet
 	_yard = yard
+	_bots = bots
 	_flow = flow
 	_rng = rng
 
@@ -44,10 +46,14 @@ func order(def: OrderDef) -> bool:
 	if def.recharge > 0.0:
 		_state.cooldowns[def.id] = def.recharge
 	placed.emit(def)
-	var spots := _drop_spots(_rng.randi_range(def.junk_count.x, def.junk_count.y))
-	for i in spots.size():
+	var spots := _drop_spots(_rng.randi_range(def.junk_count.x, def.junk_count.y) + 1)
+	for i in spots.size() - 1:
 		var kind := _pick(def.junk)
 		_yard.spawn(kind, spots[i], _roll_quirk(kind)).drop(i * 0.08)
+	# Rolled after the junk, always, so a seed gives the same delivery whatever the table holds.
+	var bot_roll := _rng.randf()
+	if _bots and not def.bots.is_empty() and bot_roll < def.bot_chance and spots.size() > 0:
+		_bots.spawn(_pick_bot(def.bots), spots[-1])
 	delivered.emit(def, drop_zone)
 	return true
 
@@ -58,6 +64,18 @@ func tick(delta: float) -> void:
 		_state.cooldowns[id] = maxf(_state.cooldowns[id] - delta, 0.0)
 		if _state.cooldowns[id] == 0.0:
 			_state.cooldowns.erase(id)
+
+
+func _pick_bot(table: Array[WeightedBot]) -> BotDef:
+	var total := 0.0
+	for line in table:
+		total += line.weight
+	var roll := _rng.randf() * total
+	for line in table:
+		roll -= line.weight
+		if roll < 0.0:
+			return line.bot
+	return table[-1].bot
 
 
 func _pick(table: Array[WeightedJunk]) -> JunkDef:

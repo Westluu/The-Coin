@@ -37,6 +37,11 @@ func is_broken() -> bool:
 	return state == State.BROKEN
 
 
+## The scrap it bursts into when broken: more if it never woke.
+func scrap_units() -> int:
+	return def.scrap_units * (def.asleep_bonus if was_asleep_when_broken else 1)
+
+
 func is_asleep() -> bool:
 	return state == State.ASLEEP
 
