@@ -43,6 +43,21 @@ static func check(folder: String) -> Array[String]:
 	for res in resources:
 		if res is UpgradeDef:
 			out.append_array(_check_upgrade(res, base))
+		elif res is BotDef:
+			out.append_array(_check_bot(res))
+	return out
+
+
+## Every attack must warn for at least AttackPart.MIN_WINDUP seconds (design scope: you can
+## always read an attack before it lands).
+static func _check_bot(def: BotDef) -> Array[String]:
+	var out: Array[String] = []
+	if def.move == null or def.attack == null or def.defend == null:
+		out.append("bot %s is missing a part" % def.id)
+	elif def.attack.windup < AttackPart.MIN_WINDUP:
+		out.append("bot %s winds up for %ss, under %ss" % [def.id, def.attack.windup, AttackPart.MIN_WINDUP])
+	if def.hits < 1 or def.wake_time.x > def.wake_time.y:
+		out.append("bot %s has hits %d or wake time %s out of range" % [def.id, def.hits, def.wake_time])
 	return out
 
 

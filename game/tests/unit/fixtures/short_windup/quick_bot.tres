@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="BotDef" format=3]
+
+[ext_resource type="Script" path="res://features/bots/bot_def.gd" id="1"]
+[ext_resource type="Script" path="res://features/bots/parts/roll.gd" id="2"]
+[ext_resource type="Script" path="res://features/bots/parts/tap.gd" id="3"]
+[ext_resource type="Script" path="res://features/bots/parts/no_defence.gd" id="4"]
+[ext_resource type="Resource" path="res://data/metals/tin.tres" id="5"]
+[ext_resource type="PackedScene" path="res://art/models/bots/rusted_bot.glb" id="6"]
+
+[sub_resource type="Resource" id="move"]
+script = ExtResource("2")
+speed = 0.8
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("3")
+reach = 0.6
+windup = 0.3
+damage = 1
+recover = 1.4
+
+[sub_resource type="Resource" id="defend"]
+script = ExtResource("4")
+
+[resource]
+script = ExtResource("1")
+id = &"quick_bot"
+title = "Rusted bot"
+tier = 0
+hits = 2
+wake_time = Vector2(8, 14)
+move = SubResource("move")
+attack = SubResource("attack")
+defend = SubResource("defend")
+metal = ExtResource("5")
+scrap_units = 10
+
+size = 1.0

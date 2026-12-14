@@ -1,0 +1,81 @@
+extends UnitTest
+## Bots: they sleep for their rolled time, go for the tank, warn for at least 0.5 s before
+## every hit, and break after their hits. The validator refuses a too-short warning.
+
+const Validator := preload("res://tools/validate_data.gd")
+
+var bots: Bots
+var tank: Tank
+var def: BotDef
+var rng: RandomNumberGenerator
+
+
+func before_each() -> void:
+	after_all()
+	var stats := Stats.new()
+	var base: Dictionary[Stat.Id, float] = {Stat.Id.TANK_HEARTS: 3.0}
+	stats.rebuild(base, {}, [], [])
+	tank = Tank.new()
+	tank.setup(RunState.TankState.new(), stats)
+	bots = Bots.new()
+	rng = RandomNumberGenerator.new()
+	rng.seed = 2
+	bots.setup(rng, tank)
+	# Bots read the tank's world position and turn to face it, so both live in the tree.
+	var root := (Engine.get_main_loop() as SceneTree).root
+	root.add_child(tank)
+	root.add_child(bots)
+	def = Catalog.bot(&"rusted_bot").duplicate()
+	def.model = null
+
+
+func after_all() -> void:
+	for n: Node in [bots, tank]:
+		if is_instance_valid(n):
+			n.free()
+
+
+## Ticks for `seconds`; the tank stands at the origin.
+func _run(seconds: float) -> void:
+	for i in int(round(seconds * 60)):
+		bots.tick(1.0 / 60.0)
+
+
+func test_sleeps_for_its_rolled_time() -> void:
+	var bot := bots.spawn(def, Vector3(4, 0, 0))
+	var sleep := bot.timer
+	expect(sleep >= def.wake_time.x and sleep <= def.wake_time.y, "wake time %s in %s" % [sleep, def.wake_time])
+	_run(sleep - 0.1)
+	expect(bot.is_asleep(), "still asleep just before")
+	_run(0.2)
+	expect(not bot.is_asleep(), "awake just after")
+
+
+func test_reaches_the_tank_and_warns_before_every_hit() -> void:
+	var bot := bots.spawn(def, Vector3(3, 0, 0))
+	var warned_at: Array[float] = []
+	var hit_at: Array[float] = []
+	var t := [0.0]
+	bot.warned.connect(func(_b: Bot) -> void: warned_at.append(t[0]))
+	tank.was_hit.connect(func(_h: int, _m: int) -> void: hit_at.append(t[0]))
+	for i in int(40 * 60):
+		bots.tick(1.0 / 60.0)
+		t[0] += 1.0 / 60.0
+	expect(hit_at.size() >= 2, "it hit the tank more than once: %d" % hit_at.size())
+	for k in hit_at.size():
+		expect(k < warned_at.size() and hit_at[k] - warned_at[k] >= AttackPart.MIN_WINDUP - 0.001,
+			"hit %d came %.2f s after its warning" % [k, hit_at[k] - warned_at[k] if k < warned_at.size() else -1.0])
+	expect(tank.hearts() == tank.most() - hit_at.size() * def.attack.damage, "one half heart per hit: %d left" % tank.hearts())
+
+
+func test_breaks_after_its_hits() -> void:
+	var bot := bots.spawn(def, Vector3(3, 0, 0))
+	expect(not bot.hit(1), "first of 2 hits")
+	expect(bot.hit(1), "second breaks it")
+	expect(bot.was_asleep_when_broken, "broken while asleep")
+	expect(not bot.hit(1), "a broken bot takes no more")
+
+
+func test_validator_refuses_a_short_windup() -> void:
+	var problems := " | ".join(Validator.check("res://tests/unit/fixtures/short_windup"))
+	expect(problems.contains("winds up for 0.3s"), problems)

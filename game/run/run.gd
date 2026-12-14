@@ -16,6 +16,7 @@ var rng := RandomNumberGenerator.new()
 var wallet := Wallet.new()
 var smash := Smash.new()
 var yard := Yard.new()
+var bots := Bots.new()
 var scrap_field := ScrapField.new()
 var orders := Orders.new()
 
@@ -47,7 +48,7 @@ func setup(location_: LocationDef, state_: RunState, profile_: ProfileState, flo
 	add_child(wallet)
 	wallet.setup(state.wallet)
 	wallet.changed.connect(Events.money_changed.emit)
-	for system: Node in [smash, yard, scrap_field, orders]:
+	for system: Node in [smash, yard, bots, scrap_field, orders]:
 		system.name = system.get_script().get_global_name()
 		add_child(system)
 	rebuild_stats()
@@ -55,6 +56,12 @@ func setup(location_: LocationDef, state_: RunState, profile_: ProfileState, flo
 	tank.was_hit.connect(Events.tank_hit.emit)
 	tank.repaired.connect(Events.tank_repaired.emit)
 	tank.broken.connect(_on_tank_broken)
+	bots.setup(rng, tank)
+	bots.bot_woke.connect(Events.bot_woke.emit)
+	bots.bot_warning.connect(Events.bot_warning.emit)
+	bots.bot_attacked.connect(Events.bot_attacked.emit)
+	bots.bot_broken.connect(func(bot: Bot) -> void:
+		Events.bot_broken.emit(bot.def.id, bot.position, bot.was_asleep_when_broken))
 	smash.setup(stats, yard)
 	smash.smashed.connect(Events.smashed.emit)
 	yard.junk_hit.connect(Events.junk_hit.emit)
@@ -137,9 +144,10 @@ func _on_flow_changed(_from: Flow.State, to: Flow.State) -> void:
 		_broken_left = BROKEN_SECONDS
 
 
-## Empties the yard: junk, loose scrap and what rides the belt. Bots join in step 3.2.
+## Empties the yard: junk, bots, loose scrap and what rides the belt.
 func clear_yard() -> void:
 	yard.clear()
+	bots.clear()
 	scrap_field.clear()
 	conveyor.clear()
 
@@ -166,6 +174,7 @@ func _physics_process(delta: float) -> void:
 	glove.tick(delta)
 	orders.tick(delta)
 	yard.tick(delta)
+	bots.tick(delta)
 	scrap_field.tick(delta)
 	conveyor.tick(delta)
 	machine.tick(delta)

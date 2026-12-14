@@ -16,4 +16,8 @@ signal fenced(coins: float, cash: float)
 signal tank_hit(hearts: int, most: int)
 signal tank_repaired(hearts: int, most: int)
 signal tank_broken
+signal bot_woke(kind: StringName, at: Vector3)
+signal bot_warning(kind: StringName, at: Vector3)
+signal bot_attacked(kind: StringName, at: Vector3)
+signal bot_broken(kind: StringName, at: Vector3, was_asleep: bool)
 signal delivery_landed(order: OrderDef, at: Vector3)

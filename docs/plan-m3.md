@@ -68,7 +68,7 @@ Not in this milestone:
 
 ### 3.2 Bots: the actor, its states and one kind
 
-- [ ] **Files:**
+- [x] **Files:**
   - `features/bots/{bots.gd,bot.gd,bot_def.gd}`;
   - `features/bots/parts/{move_part.gd,attack_part.gd,defend_part.gd,roll.gd,tap.gd,no_defence.gd}`;
   - `data/bots/rusted_bot.tres`;
@@ -76,18 +76,31 @@ Not in this milestone:
   - `tools/validate_data.gd` (every wind-up at least 0.5 s);
   - `tests/unit/test_bots.gd`;
   - `tests/selfplay/scenarios/bot_attack.gd`.
-- [ ] **The change:**
+- [x] **The change:**
   - A `Bot` runs one state machine: asleep, waking, moving, winding up, attacking, recovering, broken.
   - A kind is a `BotDef` built from a move part, an attack part and a defend part. Parts hold no state.
   - The rusted bot rolls slowly to the tank and taps for half a heart after a 1-second wind-up.
   - `Bots` spawns, finds (`in_circle`) and clears bots, and ticks them from `Run`.
-- [ ] **What you see:** a boxy rusted bot sleeps, wakes, rolls to the tank and taps it.
-- [ ] **Unit:**
+- [x] **What you see:** a boxy rusted bot sleeps, wakes, rolls to the tank and taps it.
+- [x] **Unit:**
   - a bot sleeps for its rolled wake time;
   - it reaches the tank and winds up for at least 0.5 s before each hit;
   - the validator fails a fixture with a 0.3 s wind-up.
-- [ ] **Live:** `bot_attack` spawns one rusted bot. It passes when the tank loses exactly one half heart per attack, each attack after a wind-up of at least 0.5 s, and the first lands within wake time + travel + wind-up + 1 s.
-- [ ] **Perf:** 30 awake bots, with frame cost p95 under the baseline plus 2 ms.
+- [x] **Live:** `bot_attack` spawns one rusted bot. It passes when the tank loses exactly one half heart per attack, each attack after a wind-up of at least 0.5 s, and the first lands within wake time + travel + wind-up + 1 s.
+- [x] **Perf:** 30 awake bots, with frame cost p95 under the baseline plus 2 ms.
+- **Built Dec 13, 2026.** Evidence:
+  - Unit runner: `80 passed`. Four bot tests cover the rolled sleep, reaching the tank and warning at least 0.5 s before every hit, and breaking after its hits. A fourth checks that the validator refuses a 0.3 s wind-up (fixture `short_windup`).
+  - `bot_attack` passes: 5 hits of one half heart each, every one after its warning. The first lands 15.68 s after spawning (allowed 16.82 s).
+  - `bot_load`: 30 awake bots, frame cost p95 2.50 ms (limit 4.0 ms).
+  - `run_all.sh 1`: ALL PASS.
+
+  Notes:
+  - The rusted bot is a Blender model (`art_src/bots/build_rusted_bot.py`) after the concept art: a rusty box body, one yellow eye, an antenna, wheels and wrench arms. It is drawn at 1.5×, so it reads next to the tank.
+  - `Bot` holds all its state. The parts (`Roll`, `Tap`, `NoDefence`) are shared resources with no state.
+  - The rusted bot rolls at 0.8 m/s, stops 0.6 m from the tank's edge, winds up for 1.0 s, taps for half a heart and recovers for 1.4 s. It takes 2 hits.
+  - `Bots` ticks inside `Run.tick` after the yard. Game over clears the bots.
+  - Events: `bot_woke`, `bot_warning`, `bot_attacked`, `bot_broken(kind, at, was_asleep)`.
+  - The bot tests put the tank and bots in the scene tree, because bots read the tank's world position and turn to face it.
 
 ### 3.3 Bots in orders, smashing bots
 

@@ -54,6 +54,10 @@ func has_order(id: StringName) -> bool:
 	return _by_type.get("OrderDef", {}).has(id)
 
 
+func bot(id: StringName) -> BotDef:
+	return _find("BotDef", id)
+
+
 func has_metal(id: StringName) -> bool:
 	return _by_type.get("MetalDef", {}).has(id)
 
