@@ -35,6 +35,12 @@ func pieces() -> Array[Junk]:
 	return out
 
 
+## Run calls this each game tick.
+func tick(delta: float) -> void:
+	for junk in pieces():
+		junk.tick(delta)
+
+
 func count() -> int:
 	return pieces().size()
 

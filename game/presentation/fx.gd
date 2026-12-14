@@ -8,8 +8,8 @@ const HIT_STOP := 0.05
 const BREAK_STOP := 0.12
 const POOL_SIZE := 32
 
-var _dust: Pool
-var _sparks: Pool
+var dust_pool: Pool
+var spark_pool: Pool
 var _broke_this_tick := false
 var _frozen_until_ms := 0
 var _scale_before_freeze := 1.0
@@ -18,8 +18,8 @@ var _thawed_id := 0
 
 
 func _ready() -> void:
-	_dust = Pool.new(_make_dust, POOL_SIZE)
-	_sparks = Pool.new(_make_sparks, POOL_SIZE)
+	dust_pool = Pool.new(_make_dust, POOL_SIZE)
+	spark_pool = Pool.new(_make_sparks, POOL_SIZE)
 	Events.junk_hit.connect(_on_junk_hit)
 	Events.smashed.connect(_on_smashed)
 	Events.scrap_burst.connect(func(_at: Vector3, _m: MetalDef, _u: int) -> void: Sfx.play("clunk", 1.2))
@@ -28,6 +28,13 @@ func _ready() -> void:
 
 func _physics_process(_delta: float) -> void:
 	_broke_this_tick = false
+
+
+## Freed mid-freeze (a new run starting) must not leave game time stopped.
+func _exit_tree() -> void:
+	if _freeze_id != _thawed_id:
+		Engine.time_scale = _scale_before_freeze
+		_thawed_id = _freeze_id
 
 
 func _on_junk_hit(_kind: StringName, at: Vector3, broke: bool) -> void:
@@ -71,7 +78,7 @@ func _hit_stop(seconds: float) -> void:
 func _puff(at: Vector3) -> void:
 	if not Debug.on(&"dust"):
 		return
-	var dust := _dust.take() as Node3D
+	var dust := dust_pool.take() as Node3D
 	if dust == null:
 		return
 	dust.position = at + Vector3(0, 0.05, 0)
@@ -88,19 +95,19 @@ func _puff(at: Vector3) -> void:
 	tw.chain().tween_interval(0.3)
 	tw.chain().tween_callback(func() -> void:
 		dust.visible = false
-		_dust.give(dust))
+		dust_pool.give(dust))
 
 
 func _spark(at: Vector3, count: int) -> void:
 	if not Debug.on(&"dust"):
 		return
-	var sparks := _sparks.take() as CPUParticles3D
+	var sparks := spark_pool.take() as CPUParticles3D
 	if sparks == null:
 		return
 	sparks.position = at
 	sparks.amount = count
 	sparks.restart()
-	get_tree().create_timer(sparks.lifetime + 0.1, false).timeout.connect(func() -> void: _sparks.give(sparks))
+	get_tree().create_timer(sparks.lifetime + 0.1, false).timeout.connect(func() -> void: spark_pool.give(sparks))
 
 
 func _make_dust() -> Node3D:

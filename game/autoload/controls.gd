@@ -22,6 +22,8 @@ var pointer := Vector2.ZERO             ## Screen position of the mouse or finge
 ## Scripted runs (tests) steer here instead of the mouse. INF = off.
 var scripted_aim := Vector3.INF
 
+var _smash_waiting := false  # pressed, not yet taken: survives the frozen ticks of a hit-stop
+
 
 func _ready() -> void:
 	_action("smash", [_mouse(MOUSE_BUTTON_LEFT)])
@@ -38,6 +40,20 @@ func _input(event: InputEvent) -> void:
 		pointer = event.position
 	elif event is InputEventScreenDrag or event is InputEventScreenTouch:
 		pointer = event.position
+
+
+## Latches presses on every physics tick, including the 0 s ticks of a hit-stop, so a
+## click during a freeze isn't lost: the glove takes it on the next real tick.
+func _physics_process(_delta: float) -> void:
+	# Only while the glove is on, so a click on the title screen can't swing later.
+	_smash_waiting = (_smash_waiting or Input.is_action_just_pressed("smash")) and mapping == Mapping.GLOVE
+
+
+## Whether smash was pressed since the last call. The glove calls this once a game tick.
+func take_smash() -> bool:
+	var pressed := _smash_waiting
+	_smash_waiting = false
+	return pressed
 
 
 ## The point on the ground (y = 0) under the pointer, kept inside the yard.

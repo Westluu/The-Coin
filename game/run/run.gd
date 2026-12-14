@@ -17,6 +17,7 @@ var smash := Smash.new()
 var yard := Yard.new()
 var scrap_field := ScrapField.new()
 var orders := Orders.new()
+var fx := Fx.new()
 var signpost_panel: SignpostPanel = preload("res://ui/signpost_panel.tscn").instantiate()
 
 @onready var glove: Glove = %Glove
@@ -54,7 +55,7 @@ func setup(location_: LocationDef, state_: RunState, profile_: ProfileState, flo
 	add_child(signpost_panel)
 	gate_signpost.pressed.connect(func(s: Signpost) -> void: signpost_panel.toggle(s, _order_rows))
 	glove.swung.connect(func(_at: Vector3) -> void: signpost_panel.close())
-	add_child(Fx.new())
+	add_child(fx)
 	Music.play("workshop")
 	glove.setup(stats)
 	glove.swung.connect(smash.resolve)
@@ -96,7 +97,16 @@ func _process(_delta: float) -> void:
 	gate_signpost.attention = location.orders.any(func(def: OrderDef) -> bool: return orders.can_order(def))
 
 
+## The one game tick. Every rule moves here, in a fixed order, so runs repeat exactly.
+## A tick of 0 s comes from hit-stop (time scale 0): no game time passes, so no rule runs.
+## Systems have tick(delta) instead of _physics_process, so none can miss this guard.
 func _physics_process(delta: float) -> void:
+	if delta == 0.0:
+		return
+	glove.tick(delta)
+	orders.tick(delta)
+	yard.tick(delta)
+	scrap_field.tick(delta)
 	if flow.state == Flow.State.ARRIVING:
 		_arriving_left -= delta
 		if _arriving_left <= 0.0:

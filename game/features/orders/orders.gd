@@ -52,7 +52,8 @@ func order(def: OrderDef) -> bool:
 	return true
 
 
-func _physics_process(delta: float) -> void:
+## Run calls this each game tick.
+func tick(delta: float) -> void:
 	for id: StringName in _state.cooldowns.keys():
 		_state.cooldowns[id] = maxf(_state.cooldowns[id] - delta, 0.0)
 		if _state.cooldowns[id] == 0.0:

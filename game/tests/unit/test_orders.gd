@@ -71,7 +71,7 @@ func test_rusted_heap_refuses_while_recharging() -> void:
 	expect(not orders.order(heap), "second heap refused while recharging")
 	expect(yard.count() == count, "no second delivery")
 	for i in 20 * 60:
-		orders._physics_process(1.0 / 60.0)
+		orders.tick(1.0 / 60.0)
 	expect(orders.order(heap), "ordered again after 20 s")
 
 

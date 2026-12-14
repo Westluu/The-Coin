@@ -74,8 +74,10 @@ func check() -> Array[String]:
 
 
 func summary() -> String:
-	return "%d junk_hit events, %d scrap units; frame cost p95 %.2f ms over %d frames" % [
-		_junk_hits, (world as Game).run.scrap_field.total_units(), percentile(_frames, 0.95), _frames.size()]
+	var run := (world as Game).run
+	return "%d junk_hit events, %d scrap units; scrap state %d; frame cost p95 %.2f ms over %d frames; most dust %d/%d, sparks %d/%d" % [
+		_junk_hits, run.scrap_field.total_units(), run.scrap_field.state_hash(), percentile(_frames, 0.95), _frames.size(),
+		run.fx.dust_pool.most_in_use, run.fx.dust_pool.size, run.fx.spark_pool.most_in_use, run.fx.spark_pool.size]
 
 
 func _first_unbroken() -> Junk:

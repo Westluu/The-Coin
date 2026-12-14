@@ -92,6 +92,12 @@ func units_of(metal: MetalDef) -> int:
 	return sum
 
 
+## A number that changes if any piece's place, metal or units changes: self-play compares
+## it across runs to prove juice and speed change nothing.
+func state_hash() -> int:
+	return hash([_pos, _metal, _units])
+
+
 func piece_count() -> int:
 	return _pos.size()
 
@@ -106,7 +112,8 @@ func clear() -> void:
 	_dirty = true
 
 
-func _physics_process(delta: float) -> void:
+## Run calls this each game tick.
+func tick(delta: float) -> void:
 	var started := Time.get_ticks_usec()
 	if _dirty:
 		_rebuild()

@@ -72,7 +72,8 @@ func scrap_units() -> int:
 	return def.scrap_units * (SHINY_SCRAP if quirk == Quirk.SHINY else 1)
 
 
-func _physics_process(delta: float) -> void:
+## Yard calls this each game tick.
+func tick(delta: float) -> void:
 	if _drop_left > 0.0:
 		_drop_left = maxf(_drop_left - delta, 0.0)
 		if _drop_left == 0.0:

@@ -48,9 +48,9 @@ func _ready() -> void:
 	_swing.add_child(MODEL.instantiate())
 
 
-func _physics_process(delta: float) -> void:
-	var active := Controls.mapping == Controls.Mapping.GLOVE
-	if active and Input.is_action_just_pressed("smash"):
+## Run calls this each game tick.
+func tick(delta: float) -> void:
+	if Controls.take_smash() and Controls.mapping == Controls.Mapping.GLOVE:
 		_click()
 	_t += delta
 	if not _hit_done and _t >= SWING_DOWN:

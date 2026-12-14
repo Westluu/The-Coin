@@ -25,7 +25,7 @@ func after_all() -> void:
 
 func _settle() -> void:
 	for i in 600:
-		field._physics_process(1.0 / 60.0)
+		field.tick(1.0 / 60.0)
 
 
 func test_burst_conserves_units() -> void:
