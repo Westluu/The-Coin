@@ -18,6 +18,7 @@ var _count_after_first := -1
 var _cash_after_first := -1.0
 var _count_after_second := -1
 var _swings := 0
+var _swing_notes: Array[String] = []  # where a stray swing landed, and the pointer then
 var _heap: OrderDef
 
 
@@ -25,7 +26,10 @@ func start() -> void:
 	seconds = START + 4.0
 	shot_times = [START + 0.4, START + 1.6]
 	_heap = Catalog.order(&"rusted_heap")
-	Events.smashed.connect(func(_at: Vector3, _n: int, _c: int) -> void: _swings += 1)
+	Events.smashed.connect(func(at: Vector3, _n: int, _c: int) -> void:
+		_swings += 1
+		_swing_notes.append("t=%.2f landed %s, pointer %s, aimed at %s, window %s" % [
+			time, at, Controls.pointer, _press_at, world.get_viewport().get_visible_rect().size]))
 	Events.order_placed.connect(func(_o: OrderDef) -> void: _ordered_at = time)
 
 
@@ -78,7 +82,7 @@ func check() -> Array[String]:
 	if _count_after_second != _count_after_first or run.state.wallet.cash != _cash_after_first:
 		out.append("the second click during the recharge was not refused (%d -> %d pieces)" % [_count_after_first, _count_after_second])
 	if _swings > 0:
-		out.append("clicks on the signpost or panel swung the mallet %d times" % _swings)
+		out.append("clicks on the signpost or panel swung the mallet %d times: %s" % [_swings, "; ".join(_swing_notes)])
 	return out
 
 

@@ -7,6 +7,8 @@ extends Node3D
 ## what was hit. Swing timing runs on the fixed tick; the look follows in _process.
 
 signal swung(at: Vector3)
+## The broom's head moved from `from` to `to` this tick, pressed to the floor.
+signal swept(from: Vector3, to: Vector3, width: float)
 
 const SWING_DOWN := 0.07   ## Seconds from raised to impact.
 const SWING_UP := 0.16
@@ -17,6 +19,12 @@ const FOLLOW := 22.0       ## How quickly the glove catches up with the aim.
 const MODEL := preload("res://art/models/glove/glove_mallet.glb")
 const GRIP := Vector3(1.6, 0.4, 0.0)  ## Where the grip sits so the head lands on the aim.
 const LIFT := 0.55         ## How far the grip rises when the mallet is raised.
+## Built in Blender by art_src/glove/build_broom.py: origin at the head on the floor, head
+## 1 wide along X, pushing toward -Z, handle up to the grip behind it.
+const BROOM := preload("res://art/models/glove/broom.glb")
+const BROOM_GRIP := Vector3(0, 1.25, 0.85)
+const BROOM_HEAD_TOP := Vector3(0, 0.2, 0.02)
+const BROOM_TURN := 14.0   ## how quickly the broom turns to face the way it moves
 
 var _stats: Stats
 var _rig: Node3D       # follows the aim point smoothly
@@ -25,14 +33,23 @@ var _ring: MeshInstance3D
 var _reach := 0.0
 var _t := 1.0          # time since the swing started; past the end = idle
 var _hit_done := true
+var _sweeping := false     # the sweep button is held: the broom is out and on the floor
+var _broom_head := Vector3.ZERO  # where the head was last tick
+var _broom_dir := Vector3.FORWARD
+var _broom_rig: Node3D
+var _broom_head_model: Node3D
+var _width := 1.0
 
 
 func setup(stats: Stats) -> void:
 	_stats = stats
 	stats.changed.connect(func(id: Stat.Id) -> void:
 		if id == Stat.Id.MALLET_REACH:
-			_set_reach(stats.value(id)))
+			_set_reach(stats.value(id))
+		elif id == Stat.Id.BROOM_WIDTH:
+			_set_width(stats.value(id)))
 	_set_reach(stats.value(Stat.Id.MALLET_REACH))
+	_set_width(stats.value(Stat.Id.BROOM_WIDTH))
 
 
 func _ready() -> void:
@@ -46,12 +63,23 @@ func _ready() -> void:
 	_swing.position = GRIP
 	_rig.add_child(_swing)
 	_swing.add_child(MODEL.instantiate())
+	_build_broom()
 
 
 ## Run calls this each game tick.
 func tick(delta: float) -> void:
-	if Controls.take_smash() and Controls.mapping == Controls.Mapping.GLOVE:
+	var active := Controls.mapping == Controls.Mapping.GLOVE
+	if Controls.take_smash() and active:
 		_click()
+	var sweeping := active and Input.is_action_pressed("sweep")
+	var head := Controls.aim()
+	if sweeping and _sweeping:
+		swept.emit(_broom_head, head, _width)
+		var moved := Vector3(head.x - _broom_head.x, 0, head.z - _broom_head.z)
+		if moved.length() > 0.002:
+			_broom_dir = _broom_dir.slerp(moved.normalized(), 1.0 - exp(-BROOM_TURN * delta)).normalized()
+	_sweeping = sweeping
+	_broom_head = head
 	_t += delta
 	if not _hit_done and _t >= SWING_DOWN:
 		_hit_done = true
@@ -62,6 +90,10 @@ func _process(delta: float) -> void:
 	var active := Controls.mapping == Controls.Mapping.GLOVE
 	visible = active
 	var aim := Controls.aim()
+	_swing.visible = not _sweeping
+	_ring.visible = not _sweeping
+	_broom_rig.visible = _sweeping
+	_broom_rig.rotation.y = atan2(-_broom_dir.x, -_broom_dir.z)
 	_ring.position = aim + Vector3(0, 0.02, 0)
 	_rig.position = _rig.position.lerp(aim, 1.0 - exp(-delta * FOLLOW))
 	var angle := RAISED
@@ -84,6 +116,8 @@ func _process(delta: float) -> void:
 
 ## A click goes to the UI under the pointer, then to a signpost, and only then swings.
 func _click() -> void:
+	if _sweeping:
+		return  # the broom never smashes
 	if get_viewport().gui_get_hovered_control() != null:
 		return
 	var ray := Controls.pointer_ray()
@@ -107,6 +141,27 @@ func swing() -> void:
 ## Where the mallet lands: the aim point under the ring, not the lagging glove.
 func target() -> Vector3:
 	return Controls.aim()
+
+
+func _set_width(width: float) -> void:
+	_width = width
+	_broom_head_model.scale = Vector3(width, 1, 1)
+
+
+func _build_broom() -> void:
+	_broom_rig = Node3D.new()
+	_broom_rig.visible = false
+	_rig.add_child(_broom_rig)
+	_broom_head_model = BROOM.instantiate()
+	_broom_rig.add_child(_broom_head_model)
+	var hand: Node3D = MODEL.instantiate()
+	(hand.find_child("Mallet") as Node3D).visible = false
+	# The fist holds a handle along its -X; turn it so that points down the broom handle.
+	var down := (BROOM_HEAD_TOP - BROOM_GRIP).normalized()
+	var x := -down
+	var y := (Vector3.UP - x * Vector3.UP.dot(x)).normalized()
+	hand.transform = Transform3D(Basis(x, y, x.cross(y)), BROOM_GRIP)
+	_broom_rig.add_child(hand)
 
 
 func _set_reach(reach: float) -> void:

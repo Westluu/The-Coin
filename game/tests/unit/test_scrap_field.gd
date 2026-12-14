@@ -64,3 +64,32 @@ func test_pieces_stay_in_the_yard() -> void:
 	for i in field.piece_count():
 		var p: Vector3 = field._pos[i]
 		expect(absf(p.x) <= ScrapField.YARD_LIMIT.x and absf(p.z) <= ScrapField.YARD_LIMIT.y and p.y >= 0.0, "piece %d at %s" % [i, p])
+
+
+func test_push_moves_only_the_strip_ahead_of_the_head() -> void:
+	field.burst(Vector3.ZERO, tin, 6)
+	field.burst(Vector3(0, 0, 4), copper, 6)
+	_settle()
+	var before: Array[Vector3] = []
+	for i in field.piece_count():
+		before.append(field._pos[i])
+	# Sweep along +X from x = -3 to x = 3 at z = 0 with a 3 wide head: the tin pile at the
+	# origin is in the strip, the copper at z = 4 is not.
+	for k in 60:
+		field.push(Vector3(-3 + k * 0.1, 0, 0), Vector3(-3 + (k + 1) * 0.1, 0, 0), 3.0)
+		field.tick(1.0 / 60.0)
+	for i in field.piece_count():
+		var p: Vector3 = field._pos[i]
+		if before[i].z > 2.0:
+			expect(p.is_equal_approx(before[i]), "copper piece %d moved from %s to %s" % [i, before[i], p])
+		else:
+			expect(p.x > 2.5, "tin piece %d was left at %s" % [i, p])
+	expect(field.units_of(tin) == 6 and field.units_of(copper) == 6, "units conserved")
+
+
+func test_push_without_moving_does_nothing() -> void:
+	field.burst(Vector3.ZERO, tin, 6)
+	_settle()
+	var before: Vector3 = field._pos[0]
+	field.push(Vector3(-0.2, 0, 0), Vector3(-0.2, 0, 0), 3.0)
+	expect(field.moving_count() == 0 and field._pos[0] == before, "a still broom pushes nothing")

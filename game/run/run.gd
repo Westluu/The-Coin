@@ -62,6 +62,7 @@ func setup(location_: LocationDef, state_: RunState, profile_: ProfileState, flo
 	Music.play("workshop")
 	glove.setup(stats)
 	glove.swung.connect(smash.resolve)
+	glove.swept.connect(scrap_field.push)
 	flow.state_changed.connect(_on_flow_changed)
 
 

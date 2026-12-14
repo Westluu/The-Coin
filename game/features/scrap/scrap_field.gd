@@ -21,11 +21,19 @@ const BOUNCE := 0.35
 const FRICTION := 0.55          ## horizontal speed kept on each bounce
 const SETTLE_SPEED := 1.8       ## below this downward speed a landing piece stops
 const YARD_LIMIT := Vector2(9.3, 5.9)
+const SLIDE_DRAG := 6.0         ## how fast swept scrap slows on the floor, per second
+const STOP_SPEED := 0.05        ## slower than this on the floor, a piece stops
+const TICK := 1.0 / 60.0        ## the fixed tick: a push's speed is its distance per tick
+const PILE_DEPTH := 0.45        ## how far in front of the broom head the pile reaches
+const PILE_FRONT := 0.12        ## the nearest a piece sits to the head
+const FUNNEL := 0.04            ## share of its offset a piece moves toward the middle per tick
+const MAX_CARRY := 6.0          ## fastest a flick sends scrap sliding
 const SCALE := 1.4
 
 var cap := 1500
 ## How long the last tick took, in microseconds: the perf probe reads it.
 var last_tick_usec := 0
+var last_push_usec := 0
 
 var _rng: RandomNumberGenerator
 var _pos := PackedVector3Array()
@@ -39,6 +47,7 @@ var _groups: Array[MultiMeshInstance3D] = []  # metal index * SHAPES.size() + sh
 var _slot := PackedInt32Array()    # each row's instance index within its group
 var _used := PackedInt32Array()    # instances in use per group; each group has room for `cap`
 var _moving := PackedInt32Array()  # rows still in the air or sliding; settled rows cost nothing
+var _is_moving := PackedByteArray() # 1 for rows in _moving, so a push can't add one twice
 var _dirty := false                # a row changed group: rebuild every buffer
 
 
@@ -107,7 +116,7 @@ func moving_count() -> int:
 
 
 func clear() -> void:
-	for a: Variant in [_pos, _vel, _units, _metal, _yaw, _size, _slot, _moving]:
+	for a: Variant in [_pos, _vel, _units, _metal, _yaw, _size, _slot, _moving, _is_moving]:
 		a.clear()
 	_dirty = true
 
@@ -120,25 +129,34 @@ func tick(delta: float) -> void:
 	var still := PackedInt32Array()
 	for i in _moving:
 		var v := _vel[i]
-		v.y -= GRAVITY * delta
-		var p := _pos[i] + v * delta
+		var p := _pos[i]
+		if p.y > 0.0 or v.y > 0.0:
+			v.y -= GRAVITY * delta
+			p += v * delta
+			if p.y <= 0.0:
+				p.y = 0.0
+				if v.y < -SETTLE_SPEED:
+					v = Vector3(v.x * FRICTION, -v.y * BOUNCE, v.z * FRICTION)
+				else:
+					v = Vector3.ZERO
+		else:  # sliding on the floor after a sweep
+			p += Vector3(v.x, 0, v.z) * delta
+			v *= exp(-SLIDE_DRAG * delta)
+			if Vector2(v.x, v.z).length() < STOP_SPEED:
+				v = Vector3.ZERO
 		if absf(p.x) > YARD_LIMIT.x:
 			p.x = clampf(p.x, -YARD_LIMIT.x, YARD_LIMIT.x)
 			v.x = -v.x * 0.5
 		if absf(p.z) > YARD_LIMIT.y:
 			p.z = clampf(p.z, -YARD_LIMIT.y, YARD_LIMIT.y)
 			v.z = -v.z * 0.5
-		if p.y <= 0.0:
-			p.y = 0.0
-			if v.y < -SETTLE_SPEED:
-				v = Vector3(v.x * FRICTION, -v.y * BOUNCE, v.z * FRICTION)
-			else:
-				v = Vector3.ZERO
 		_pos[i] = p
 		_vel[i] = v
 		if v != Vector3.ZERO:
-			_yaw[i] += delta * 9.0
+			_yaw[i] += delta * 9.0 if p.y > 0.0 else 0.0
 			still.append(i)
+		else:
+			_is_moving[i] = 0
 		_write(i)
 	_moving = still
 	last_tick_usec = Time.get_ticks_usec() - started
@@ -159,7 +177,7 @@ func _add(at: Vector3, v: Vector3, m: int, units: int) -> void:
 			_metal[row] = m
 			_units[row] = units
 			_size[row] = _size_for(units)
-			_moving.append(row)
+			_start_moving(row)
 			_dirty = true  # the row changed group
 			return
 	var i := _pos.size()
@@ -173,8 +191,58 @@ func _add(at: Vector3, v: Vector3, m: int, units: int) -> void:
 	_slot.append(_used[g])
 	_used[g] += 1
 	_groups[g].multimesh.visible_instance_count = _used[g]
-	_moving.append(i)
+	_is_moving.append(0)
+	_start_moving(i)
 	_write(i)
+
+
+## The broom moved from `from` to `to` this tick. Its head is a bar `width` wide across
+## that direction: pieces on the floor in the swept strip pile up just in front of the head,
+## drift toward its middle, and slide at the broom's speed, so a stop or a flick lets the
+## pile slide off. A broom that didn't move pushes nothing.
+func push(from: Vector3, to: Vector3, width: float) -> void:
+	var started := Time.get_ticks_usec()
+	var move := Vector3(to.x - from.x, 0, to.z - from.z)
+	var reach := move.length()
+	if reach < 0.001:
+		return
+	var dir := move / reach
+	var side := Vector3(-dir.z, 0, dir.x)
+	var half := width * 0.5
+	var carried := (move / TICK).limit_length(MAX_CARRY)
+	var head := Vector3(to.x, 0, to.z)
+	# The strip's bounding box: four comparisons turn away nearly every piece.
+	var tail := head - dir * (reach + 0.1)
+	var tip := head + dir * PILE_DEPTH
+	var lo := Vector2(minf(tail.x, tip.x), minf(tail.z, tip.z)) - Vector2(half, half)
+	var hi := Vector2(maxf(tail.x, tip.x), maxf(tail.z, tip.z)) + Vector2(half, half)
+	for i in _pos.size():
+		var p := _pos[i]
+		if p.x < lo.x or p.x > hi.x or p.z < lo.y or p.z > hi.y or p.y > 0.3:
+			continue
+		var rel := p - head
+		var along := rel.dot(dir)
+		var across := rel.dot(side)
+		if absf(across) > half or along < -reach - 0.1 or along > PILE_DEPTH:
+			continue
+		# Each piece keeps its own depth in the pile, so they don't line up in a row.
+		var place := PILE_FRONT + (PILE_DEPTH - PILE_FRONT) * float(i % 7) / 7.0
+		if along < place:
+			p += dir * (place - along)
+		p -= side * across * FUNNEL
+		p.x = clampf(p.x, -YARD_LIMIT.x, YARD_LIMIT.x)
+		p.z = clampf(p.z, -YARD_LIMIT.y, YARD_LIMIT.y)
+		p.y = 0.0
+		_pos[i] = p
+		_vel[i] = Vector3(carried.x, 0, carried.z)
+		_start_moving(i)  # the tick that follows draws it
+	last_push_usec = Time.get_ticks_usec() - started
+
+
+func _start_moving(i: int) -> void:
+	if _is_moving[i] == 0:
+		_is_moving[i] = 1
+		_moving.append(i)
 
 
 func _nearest_of_metal(at: Vector3, m: int) -> int:

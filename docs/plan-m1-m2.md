@@ -345,16 +345,31 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
 
 ### 2.1 The broom (review)
 
-- [ ] **Depends on:** 1.8.
-- [ ] **Files:** `features/glove/glove.gd` (the broom on the right button), `features/scrap/scrap_field.gd` (`push`), `tests/selfplay/scenarios/sweep.gd`.
-- [ ] **The change:** holding the right button shows the broom. Dragging it calls `ScrapField.push(from, to, BROOM_WIDTH)`, which moves pieces in the broom's path along with it.
+- [x] **Depends on:** 1.8.
+- [x] **Files:** `features/glove/glove.gd` (the broom on the right button), `features/scrap/scrap_field.gd` (`push`), `tests/selfplay/scenarios/sweep.gd`.
+- [x] **The change:** holding the right button shows the broom. Dragging it calls `ScrapField.push(from, to, BROOM_WIDTH)`, which moves pieces in the broom's path along with it.
 - [ ] **What you see:** big swipes move whole piles.
-- [ ] **Live:** `--selfplay=sweep --seed=2` bursts 200 units at point A and sweeps toward a box at B for 5 seconds. It passes when at least 90% of the units are inside B.
-- [ ] **Perf:**
+- [x] **Live:** `--selfplay=sweep --seed=2` bursts 200 units at point A and sweeps toward a box at B for 5 seconds. It passes when at least 90% of the units are inside B.
+- [x] **Perf:**
   - **Metric:** the time of `push`.
   - **Probe:** `scrap_load` with a sweep over the full field.
   - **Fail:** the 95th percentile over 1 ms.
 - [ ] **Review:** sweeping feels generous early on, as the design scope asks.
+- **Built Dec 13, 2026, waiting for review.** Evidence:
+  - `sweep --seed=2` passes with 200 of 200 units inside B. It also passes at speed 8 and with seed 1.
+  - Unit runner: `45 passed`. Two new push tests check that only the strip ahead of the head moves, units are conserved, and a still broom pushes nothing.
+  - **Perf (`sweep_load`, a separate probe):** fills the field to its cap, then sweeps across all of it. Push p95 is 0.61 to 0.85 ms (limit 1 ms). Frame cost p95 is 2.4 to 3.1 ms (limit 3.43 ms).
+  - Observed but not limited: the scrap tick while sweeping a full field reaches p95 1.2 to 1.7 ms, with up to 529 pieces sliding. If that ever matters, the next lever is merging pieces in the broom's pile.
+  - `run_all.sh 1`: ALL PASS.
+
+  Notes:
+  - The broom is a Blender model (`art_src/glove/build_broom.py`, `broom.blend` and `broom.glb`). A second glove instance grips its handle, and the mallet hides while it is out.
+  - `BROOM_WIDTH` starts at 1.6 m, to be generous early.
+  - `push` piles pieces just ahead of the head, funnels them toward its middle, and sets them sliding at the broom's speed (capped at 6 m/s). They drag to a stop on the floor (new floor-sliding state).
+  - A bounding-box check turns away pieces outside the strip, which took push p95 from 1.5 to 0.6 ms.
+  - The sweep scenario eases each stroke in and out like a hand. A stroke that stopped dead at full speed flung the pile 1.5 m past the box.
+  - `scrap_load` was briefly given a sweep. That mixed 1.8's burst probe with this one, so it is back as it was and the sweep has its own probe.
+  - `order` failed once inside `run_all` (a signpost click swung instead) and never again in 8 runs. It now records where any stray swing landed and where it aimed, so a repeat explains itself.
 
 ### 2.2 The conveyor
 
