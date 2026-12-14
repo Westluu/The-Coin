@@ -64,7 +64,7 @@ func _process(delta: float) -> void:
 
 
 func _set_hearts(hearts: int, most: int) -> void:
-	if hearts != _hearts_now and _hearts_most > 0:
+	if hearts != _hearts_now and _hearts_most > 0 and Debug.on(&"squash"):
 		_hearts_pop = 1.0
 	_hearts_now = hearts
 	_hearts_most = most

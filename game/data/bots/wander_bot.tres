@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="BotDef" format=3]
+
+[ext_resource type="Script" path="res://features/bots/bot_def.gd" id="1"]
+[ext_resource type="Script" path="res://features/bots/parts/hop.gd" id="2"]
+[ext_resource type="Script" path="res://features/bots/parts/headbutt.gd" id="3"]
+[ext_resource type="Script" path="res://features/bots/parts/lid.gd" id="4"]
+[ext_resource type="Resource" path="res://data/metals/copper.tres" id="5"]
+[ext_resource type="PackedScene" path="res://art/models/bots/wander_bot.glb" id="6"]
+
+[sub_resource type="Resource" id="move"]
+script = ExtResource("2")
+hop_length = 0.9
+hop_time = 0.35
+rest = 0.3
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("3")
+reach = 0.5
+windup = 1.2
+damage = 2
+recover = 1.6
+
+[sub_resource type="Resource" id="defend"]
+script = ExtResource("4")
+
+[resource]
+script = ExtResource("1")
+id = &"wander_bot"
+title = "Wandering bot"
+tier = 1
+hits = 2
+wake_time = Vector2(9, 15)
+move = SubResource("move")
+attack = SubResource("attack")
+defend = SubResource("defend")
+metal = ExtResource("5")
+scrap_units = 12
+asleep_bonus = 7
+model = ExtResource("6")
+size = 1.5

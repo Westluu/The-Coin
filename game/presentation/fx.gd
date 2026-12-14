@@ -27,6 +27,7 @@ func _ready() -> void:
 	Events.bot_warning.connect(func(_k: StringName, _at: Vector3) -> void: Sfx.play("zap", 1.4))
 	Events.bot_attacked.connect(func(_k: StringName, _at: Vector3) -> void: Sfx.play("clang", 0.9))
 	Events.bot_broken.connect(func(_k: StringName, at: Vector3, was_asleep: bool) -> void:
+		_broke_this_tick = true  # a bot breaking gets the long hit-stop, like junk
 		_spark(at + Vector3(0, 0.5, 0), 20)
 		Sfx.play("break", 0.8)
 		if was_asleep:

@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://run/price.gd" id="9"]
 [ext_resource type="Script" path="res://features/orders/weighted_bot.gd" id="20"]
 [ext_resource type="Resource" path="res://data/bots/rusted_bot.tres" id="21"]
+[ext_resource type="Resource" path="res://data/bots/wander_bot.tres" id="22"]
 [ext_resource type="Resource" path="res://data/junk/tin_bucket.tres" id="3"]
 [ext_resource type="Resource" path="res://data/junk/old_cog.tres" id="4"]
 [ext_resource type="Resource" path="res://data/junk/bent_pipe.tres" id="5"]
@@ -33,6 +34,11 @@ script = ExtResource("20")
 bot = ExtResource("21")
 weight = 1.0
 
+[sub_resource type="Resource" id="wb2"]
+script = ExtResource("20")
+bot = ExtResource("22")
+weight = 2.0
+
 [resource]
 script = ExtResource("1")
 id = &"used_junk"
@@ -41,5 +47,5 @@ price = SubResource("price")
 recharge = 0.0
 junk = Array[ExtResource("2")]([SubResource("w3"), SubResource("w4"), SubResource("w5")])
 junk_count = Vector2i(4, 6)
-bots = Array[ExtResource("20")]([SubResource("wb1")])
+bots = Array[ExtResource("20")]([SubResource("wb1"), SubResource("wb2")])
 bot_chance = 0.5

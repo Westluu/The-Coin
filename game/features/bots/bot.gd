@@ -18,10 +18,14 @@ var state := State.ASLEEP
 var hits_left := 0
 var timer := 0.0          # seconds left in the current state
 var was_asleep_when_broken := false
+## What a bot's parts remember (a lid knocked off, where it is in a hop). The parts are
+## shared by every bot of the kind, so their state lives here.
+var part_state: Dictionary[StringName, Variant] = {}
 
 var _model: Node3D
 var _bob := 0.0
 var _warn := StandardMaterial3D.new()
+var _lid: Node3D
 
 
 func setup(def_: BotDef, sleep_for: float) -> void:
@@ -32,6 +36,7 @@ func setup(def_: BotDef, sleep_for: float) -> void:
 		_model = def.model.instantiate()
 		_model.scale = Vector3.ONE * def.size
 		add_child(_model)
+		_lid = _model.find_child("Lid") as Node3D
 		_warn.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_warn.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_warn.albedo_color = Color(1, 0.1, 0.1, 0)
@@ -126,8 +131,14 @@ func _process(delta: float) -> void:
 	_bob += delta * (12.0 if state == State.MOVING else 0.0)
 	var winding := state == State.WINDING_UP
 	var k := 1.0 - clampf(timer / def.attack.windup, 0.0, 1.0) if winding else 0.0
+	var flash_k := k
+	if not Debug.on(&"squash"):
+		k = 0.0  # the lean, lift and tremble are squash-and-stretch juice
 	var tremble := sin(Time.get_ticks_msec() * 0.08) * 0.02 * k if winding else 0.0
-	_model.position = Vector3(tremble, absf(sin(_bob)) * 0.04 + 0.12 * k, 0)
+	var hop: float = part_state.get(&"hop_up", 0.0) if state == State.MOVING else 0.0
+	_model.position = Vector3(tremble, absf(sin(_bob)) * 0.04 + 0.12 * k + hop * 0.35, 0)
+	if _lid:
+		_lid.visible = not part_state.get(&"lid_off", false)
 	_model.rotation.x = -0.35 * k if winding else 0.0
 	var flash := 0.5 + 0.5 * sin(Time.get_ticks_msec() * (0.012 + 0.03 * k))
-	_warn.albedo_color.a = (0.25 + 0.45 * flash) * (0.4 + 0.6 * k) if winding and Debug.on(&"flash") else 0.0
+	_warn.albedo_color.a = (0.25 + 0.45 * flash) * (0.4 + 0.6 * flash_k) if winding and Debug.on(&"flash") else 0.0

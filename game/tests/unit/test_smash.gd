@@ -92,3 +92,24 @@ func test_combo_counts_swings_that_hit() -> void:
 func test_shiny_gives_more_scrap() -> void:
 	expect(_at(0, 0).scrap_units() == 10, "plain: 10")
 	expect(_at(4, 0, Junk.Quirk.SHINY).scrap_units() == 10 * Junk.SHINY_SCRAP, "shiny: x%d" % Junk.SHINY_SCRAP)
+
+
+func test_a_blast_hits_bots_too() -> void:
+	var bots := Bots.new()
+	var stats2 := Stats.new()
+	var base: Dictionary[Stat.Id, float] = {Stat.Id.TANK_HEARTS: 3.0}
+	stats2.rebuild(base, {}, [], [])
+	var tank := Tank.new()
+	tank.setup(RunState.TankState.new(), stats2)
+	var r := RandomNumberGenerator.new()
+	bots.setup(r, tank)
+	smash.setup(stats, yard, bots)
+	def.hits = 1
+	_at(0, 0, Junk.Quirk.EXPLODING)
+	var bot_def: BotDef = Catalog.bot(&"rusted_bot").duplicate()
+	bot_def.model = null
+	var bot := bots.spawn(bot_def, Vector3(1.5, 0, 0))  # outside the swing, inside the blast
+	smash.resolve(Vector3.ZERO)
+	expect(bot.is_broken(), "the blast broke the bot")
+	bots.free()
+	tank.free()

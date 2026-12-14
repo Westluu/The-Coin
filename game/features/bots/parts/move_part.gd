@@ -6,6 +6,11 @@ extends Resource
 @export var speed := 1.0  ## metres per second
 
 
+## Its speed over a long way, for timing checks and planning.
+func average_speed() -> float:
+	return speed
+
+
 func step(bot: Bot, goal: Vector3, delta: float) -> void:
 	var to := Vector3(goal.x - bot.position.x, 0, goal.z - bot.position.z)
 	var d := to.length()

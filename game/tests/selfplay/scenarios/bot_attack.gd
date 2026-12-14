@@ -1,5 +1,6 @@
 extends SelfPlayScenario
-## One rusted bot wakes, rolls to the tank and taps it. Passes when every attack takes
+## One bot wakes, goes to the tank and attacks it (`--bot=<id>`, the rusted bot by default).
+## Passes when every attack takes
 ## exactly its damage, comes at least 0.5 s after its warning, and the first lands within
 ## wake time + travel + wind-up + 1 s.
 
@@ -27,19 +28,19 @@ func start() -> void:
 
 func step(_delta: float) -> void:
 	var run := (world as Game).run
-	if run == null or time < START or _bot != null:
-		return
-	var def := Catalog.bot(&"rusted_bot")
+	if run == null or time < START or _spawned_at >= 0.0:
+		return  # one bot only: a strong one can break the tank, and game over clears it
+	var def := _def()
 	_bot = run.bots.spawn(def, SPAWN_AT)
 	_spawned_at = time
 	_hearts_before = run.tank.hearts()
 	var travel := (Vector2(SPAWN_AT.x, SPAWN_AT.z) - Vector2(run.tank.global_position.x, run.tank.global_position.z)).length() - run.tank.radius - def.attack.reach * 0.8
-	_first_by = _bot.timer + Bot.WAKE_TIME + travel / def.move.speed + def.attack.windup + 1.0
+	_first_by = _bot.timer + Bot.WAKE_TIME + travel / def.move.average_speed() + def.attack.windup + 1.0
 
 
 func check() -> Array[String]:
 	var out: Array[String] = []
-	var def := Catalog.bot(&"rusted_bot")
+	var def := _def()
 	if _hits.is_empty():
 		out.append("the bot never hit the tank")
 		return out
@@ -51,6 +52,13 @@ func check() -> Array[String]:
 		if k >= _warnings.size() or _hits[k] - _warnings[k] < AttackPart.MIN_WINDUP - 0.001:
 			out.append("hit %d came without a %.1f s warning" % [k, AttackPart.MIN_WINDUP])
 	return out
+
+
+func _def() -> BotDef:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--bot="):
+			return Catalog.bot(StringName(a.trim_prefix("--bot=")))
+	return Catalog.bot(&"rusted_bot")
 
 
 func summary() -> String:

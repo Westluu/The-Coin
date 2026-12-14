@@ -2,7 +2,7 @@ class_name AutoPlayer
 extends RefCounted
 ## Plays like a simple person, through real input only (architecture 8.8). Each tick it does
 ## the first thing on this list it can:
-##   1. smash the nearest junk that has landed;
+##   1. smash: an awake bot first, then a sleeping one, then the nearest landed junk;
 ##   2. cash out as soon as the coins would pay for the next used-junk order;
 ##   3. sweep loose scrap into the conveyor's mouth;
 ##   4. tap the machine when a part batch waits and nothing else is left to feed it;

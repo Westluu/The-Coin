@@ -162,22 +162,42 @@ Not in this milestone:
   - **Sounds:** wake boing, warning zap, attack clang, break sound plus sparks (a sparkle if it was asleep), tank crack, tank shatter.
   - **Shake:** on breaks, tank hits and game over.
   - **Hearts:** they pulse when they change.
-  - **Switches:** everything follows `Debug`'s flash, shake and sound switches.
+  - **Switches:** the warning flash and cracks follow the flash switch, shakes follow shake, sounds follow sound, sparks follow dust. The bot's lean, lift and tremble and the hearts pulse follow squash. Bubbles' panic and flop always show, because they report the tank's state.
   - **Still owed:** the tank and Bubbles are built from shapes in code, carried over from the skeleton. That breaks the models-as-assets rule, and the next commit rebuilds them in Blender.
+  - **Reviewer agent: ready, with small fixes, all done:**
+    - The 3.2 clearing fix had no test that could fail. `test_a_bot_cleared_mid_tick_does_no_more` winds up two bots with half a heart left and checks one strike, one attack, and no bots after the same tick. Removing `remove_child` or the parent check now fails it.
+    - A blast hitting bots had no test. `test_a_blast_hits_bots_too` adds one.
+    - The junk-roll test couldn't catch a roll that shifts the next delivery. `test_a_bot_table_doesnt_shift_the_next_delivery` orders twice.
+    - The lean, tremble and hearts pulse now have a switch (squash).
+    - Breaking a bot gets the long hit-stop.
 
 ### 3.5 Bot parts: a second kind
 
-- [ ] **Files:** `features/bots/parts/{hop.gd,headbutt.gd,lid.gd}`, `data/bots/wander_bot.tres`, `data/orders/used_junk.tres`.
-- [ ] **The change:**
+- [x] **Files:** `features/bots/parts/{hop.gd,headbutt.gd,lid.gd}`, `data/bots/wander_bot.tres`, `data/orders/used_junk.tres`.
+- [x] **The change:**
   - A wandering bot hops and headbutts for a whole heart.
   - A lid makes its first hit only knock the lid off.
   - Used junk brings it.
   - It is a new combination of parts with no new code in `Bot`.
-- [ ] **Unit:**
+- [x] **Unit:**
   - The lid blocks exactly one hit.
   - Hop movement arrives within its expected time.
-- [ ] **Live:** `bot_attack` runs with each kind.
-- [ ] **Perf:** not applicable.
+- [x] **Live:** `bot_attack` runs with each kind.
+- [x] **Perf:** not applicable.
+- **Built Dec 13, 2026.** Evidence:
+  - Unit runner: `92 passed`. New tests check that the lid blocks exactly one hit (it takes none of it), and that the hop reaches the tank within a hop cycle of its average-speed estimate.
+  - `bot_attack --bot=wander_bot` passes: 3 headbutts of a whole heart each, every one after its 1.2 s warning. The first lands 15.0 s after spawning (allowed 16.29 s).
+  - `run_all.sh 1`: ALL PASS. It runs both bot kinds.
+
+  Notes:
+  - The wandering bot is a Blender model (`art_src/bots/build_wander_bot.py`): mossy green, with spring legs and a separate `Lid` that disappears when knocked off.
+  - It is a new combination of parts with no new code in `Bot`:
+    - `Hop` jumps 0.9 m in 0.35 s and rests 0.3 s;
+    - `Headbutt` does 2 half hearts after a 1.2 s wind-up;
+    - `Lid` makes the first hit only knock the lid off.
+  - What the parts remember (the lid, where it is in a hop) lives in `Bot.part_state`. `MovePart.average_speed()` serves timing checks.
+  - Used junk now brings a wandering bot or a rusted one, 2:1, at 50%.
+  - Three headbutts break a 3-heart tank. `bot_attack` spawns one bot only, because game over clears it.
 
 ### 3.6 The auto-player defends, and the loop with danger
 

@@ -124,3 +124,48 @@ func test_bots_delivered_together_push_apart() -> void:
 	var b := bots.spawn(def, Vector3(4, 0, 0))
 	_run(0.5)
 	expect(a.position.distance_to(b.position) >= Bots.PERSONAL_SPACE - 0.05, "%.2f apart" % a.position.distance_to(b.position))
+
+
+func test_a_lid_blocks_exactly_one_hit() -> void:
+	var lidded: BotDef = Catalog.bot(&"wander_bot").duplicate()
+	lidded.model = null
+	var bot := bots.spawn(lidded, Vector3(3, 0, 0))
+	expect(not bot.hit(1), "the first hit only knocks the lid off")
+	expect(bot.hits_left == lidded.hits, "and takes nothing: %d" % bot.hits_left)
+	expect(not bot.hit(1), "the second lands")
+	expect(bot.hits_left == lidded.hits - 1, "one hit taken: %d" % bot.hits_left)
+	expect(bot.hit(1), "the third breaks it")
+
+
+func test_hopping_arrives_in_its_expected_time() -> void:
+	var hopper: BotDef = Catalog.bot(&"wander_bot").duplicate()
+	hopper.model = null
+	var bot := bots.spawn(hopper, Vector3(4, 0, 0))
+	bot.timer = 0.0
+	var goal_dist := 4.0 - (tank.radius + hopper.attack.reach * 0.8)
+	var expected := Bot.WAKE_TIME + goal_dist / hopper.move.average_speed()
+	var t := 0.0
+	while bot.state != Bot.State.WINDING_UP and t < expected * 2.0:
+		bots.tick(1.0 / 60.0)
+		t += 1.0 / 60.0
+	expect(bot.state == Bot.State.WINDING_UP, "it got there")
+	expect(absf(t - expected) <= (hopper.move as Hop).hop_time + (hopper.move as Hop).rest + 0.1, "in %.2f s, expected about %.2f s" % [t, expected])
+
+
+func test_a_bot_cleared_mid_tick_does_no_more() -> void:
+	# Two bots wound up together with one half heart left: the first strike breaks the tank,
+	# game over clears the yard in the same tick, and the second bot must not strike.
+	tank.broken.connect(bots.clear)
+	tank.hit(tank.most() - 1)
+	var hits := [0]
+	var attacks := [0]
+	tank.was_hit.connect(func(_h: int, _m: int) -> void: hits[0] += 1)
+	bots.bot_attacked.connect(func(_k: StringName, _at: Vector3) -> void: attacks[0] += 1)
+	for x: float in [1.4, -1.4]:
+		var bot := bots.spawn(def, Vector3(x, 0, 0))
+		bot.state = Bot.State.WINDING_UP
+		bot.timer = 0.01
+	bots.tick(1.0 / 60.0)
+	expect(hits[0] == 1, "one strike landed: %d" % hits[0])
+	expect(attacks[0] == 1, "and only one bot attacked: %d" % attacks[0])
+	expect(bots.pieces().is_empty(), "and no bots are left in the same tick: %d" % bots.pieces().size())
