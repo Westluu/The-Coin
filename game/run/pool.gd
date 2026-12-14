@@ -27,5 +27,8 @@ func take() -> Node:
 
 
 func give(node: Node) -> void:
+	if node in _free:
+		push_error("pool: %s given back twice" % node)
+		return
 	_in_use -= 1
 	_free.append(node)

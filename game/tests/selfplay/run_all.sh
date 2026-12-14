@@ -4,7 +4,7 @@
 cd "$(dirname "$0")/../.." || exit 1
 seed=${1:-1}
 failed=0
-for scenario in boot swing smash order economy scrap_load sweep sweep_load conveyor mint; do
+for scenario in boot swing smash order economy scrap_load sweep sweep_load conveyor mint mint_load; do
 	for try in 1 2 3; do
 		out=$(godot --always-on-top --path . -- --selfplay="$scenario" --seed="$seed" 2>&1)
 		code=$?

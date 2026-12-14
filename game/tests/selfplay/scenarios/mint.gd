@@ -20,7 +20,7 @@ var _batches := 0
 
 func start() -> void:
 	seconds = START + 30.0
-	shot_times = [START + 4.0]
+	shot_times = [START + 4.0, START + 9.6, START + 10.0]  # melting, the stamp, coins flying
 	Events.coins_stamped.connect(func(_b: Dictionary[StringName, int], coins: float, _at: Vector3) -> void:
 		_batches += 1
 		if _first_at < 0.0:
@@ -60,6 +60,8 @@ func check() -> Array[String]:
 		out.append("all coins by %.2f s after placing, allowed %.2f s" % [_all_at - _placed_at, _all_by])
 	if not is_equal_approx(run.state.wallet.coins, _expected_all):
 		out.append("wallet has %s coins, expected exactly %s" % [run.state.wallet.coins, _expected_all])
+	if run.coin_pile.pickups.most_in_use > CoinPile.POOL_SIZE:
+		out.append("%d pickups in use, more than the pool's %d" % [run.coin_pile.pickups.most_in_use, CoinPile.POOL_SIZE])
 	if run.machine.hopper_units() > 0 or run.machine.is_melting() or run.conveyor.lot_count() > 0:
 		out.append("scrap left: hopper %d, melting %s, belt %d lots" % [run.machine.hopper_units(), run.machine.is_melting(), run.conveyor.lot_count()])
 	return out
@@ -69,5 +71,6 @@ func summary() -> String:
 	var run := (world as Game).run
 	var first := "+%.2f s" % (_first_at - _placed_at) if _first_at >= 0.0 else "never"
 	var all := "+%.2f s" % (_all_at - _placed_at) if _all_at >= 0.0 else "never"
-	return "first batch %s coins at %s (allowed %.2f); %d batches; all %s coins at %s (allowed %.2f)" % [
-		_first_coins, first, _first_by, _batches, run.state.wallet.coins, all, _all_by]
+	return "first batch %s coins at %s (allowed %.2f); %d batches; all %s coins at %s (allowed %.2f); most pickups %d/%d" % [
+		_first_coins, first, _first_by, _batches, run.state.wallet.coins, all, _all_by,
+		run.coin_pile.pickups.most_in_use, CoinPile.POOL_SIZE]

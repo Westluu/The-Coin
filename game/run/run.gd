@@ -20,6 +20,7 @@ var orders := Orders.new()
 
 @onready var conveyor: Conveyor = %Conveyor
 @onready var machine: MintMachine = %MintMachine
+@onready var coin_pile: CoinPile = %CoinPile
 var fx := Fx.new()
 var hud: Hud = preload("res://ui/hud.tscn").instantiate()
 var signpost_panel: SignpostPanel = preload("res://ui/signpost_panel.tscn").instantiate()
@@ -62,6 +63,7 @@ func setup(location_: LocationDef, state_: RunState, profile_: ProfileState, flo
 	add_child(fx)
 	add_child(hud)
 	hud.setup(wallet)
+	coin_pile.setup(wallet)
 	Music.play("workshop")
 	glove.setup(stats)
 	glove.swung.connect(smash.resolve)
@@ -69,7 +71,7 @@ func setup(location_: LocationDef, state_: RunState, profile_: ProfileState, flo
 	machine.setup(state.machine, stats, wallet)
 	machine.melt_started.connect(Events.melt_started.emit)
 	machine.stamped.connect(func(batch: Dictionary[StringName, int], coins: float) -> void:
-		Events.coins_stamped.emit(batch, coins, machine.global_position))
+		Events.coins_stamped.emit(batch, coins, machine.chute_position()))
 	conveyor.setup(scrap_field, machine.accept)
 	conveyor.stalled_changed.connect(Events.conveyor_stalled.emit)
 	flow.state_changed.connect(_on_flow_changed)

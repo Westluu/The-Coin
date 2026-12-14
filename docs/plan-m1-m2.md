@@ -454,18 +454,30 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
 
 ### 2.4 The machine's look and the coin pile (review)
 
-- [ ] **Depends on:** 2.3 and 1.9.
-- [ ] **Files:** `features/machine/mint_machine.tscn`, `presentation/coin_pickup.gd`, `run/pool.gd`, `presentation/coin_pile.gd`, `tests/unit/test_pool.gd`.
-- [ ] **The change:**
+- [x] **Depends on:** 2.3 and 1.9.
+- [x] **Files:** `features/machine/mint_machine.tscn`, `presentation/coin_pickup.gd`, `run/pool.gd`, `presentation/coin_pile.gd`, `tests/unit/test_pool.gd`.
+- [x] **The change:**
   - The machine glows and shakes while melting, shows a gauge and dings when done.
   - Pooled coin pickups fly to the coin pile, in each metal's look.
   - The pile grows with `wallet.coins`.
   - Self-play reports the most pickups in use at once.
 - [ ] **What you see:** the press stamps a batch and coins fly onto a growing pile.
-- [ ] **Unit:** `Pool` reuses nodes and never makes more than its size.
-- [ ] **Live:** `--selfplay=mint --shots=/tmp/m2` passes as in 2.3. The most pickups in use is at most the pool's size.
-- [ ] **Perf:** the frame time while a batch of 500 units is stamped stays under the baseline plus 3 ms at the 95th percentile.
+- [x] **Unit:** `Pool` reuses nodes and never makes more than its size.
+- [x] **Live:** `--selfplay=mint --shots=/tmp/m2` passes as in 2.3. The most pickups in use is at most the pool's size.
+- [x] **Perf:** the frame time while a batch of 500 units is stamped stays under the baseline plus 3 ms at the 95th percentile.
 - [ ] **Review:** the machine reads as working from the camera. The ding is satisfying.
+- **Built Dec 13, 2026, waiting for review.** Evidence:
+  - Unit runner: `68 passed`. Three pool tests check that it reuses nodes, never makes more than its size, and reports a double give as an error that changes nothing.
+  - `mint --seed=4 --shots=/tmp/m2` passes as in 2.3, with at most 20 of 200 pickups in use.
+  - **Perf (`mint_load`):** a 500-unit batch stamped at once (900 coins) launches 60 pickups. Frame cost p95 is 2.20 ms (limit 4.43 ms).
+  - `run_all.sh 1`: ALL PASS.
+
+  Notes:
+  - `features/machine/mint_machine.tscn` holds the machine's Kenney models, moved out of the yard scenery: body, hopper, pipe and cog. It also holds a coin chute and a gauge on its front.
+  - While melting, the machine takes an orange tint that pulses and deepens as the melt goes on, shakes, and turns its cog. The gauge reads `n/20` or `FULL n` when idle and `MELTING n%` while melting. A batch starts with a clunk and stamps with a ding.
+  - The coin pile (`presentation/coin_pile.gd`) replaces the yard's static coin cylinders. It is six stacks of Kenney's coin, one coin per coin up to 40, then growing more slowly up to 180.
+  - Pickups (`presentation/coin_pickup.gd`) are pooled (200), at most 60 a batch. They are split by metal, tinted by metal, and fly in an arc from the chute to the pile's top. Each lands with a collect sound.
+  - Found on the way: Godot turns processing back on at ready when `_process` exists. Every idle pickup "landed" on its first frame and was given back to the pool twice, so no coins ever flew. Pickups now switch processing off in `_ready`, and `Pool.give` reports a double give as an error, which fails any test.
 
 ### 2.5 The fence
 

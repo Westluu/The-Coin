@@ -12,11 +12,57 @@ signal stamped(batch: Dictionary[StringName, int], coins: float)
 
 const CLICK_HEIGHT := 1.6
 const CLICK_RADIUS := 1.2
+const GLOW := Color(1.0, 0.55, 0.15)
+const READY := Color(0.55, 1.0, 0.5)
 
 var _state: RunState.MachineState
 var _stats: Stats
 var _wallet: Wallet
 var _early := false
+var _glow := StandardMaterial3D.new()
+var _shake_time := 0.0
+
+@onready var _body: Node3D = $Body
+@onready var _cog: Node3D = $Body/Cog
+@onready var _gauge: Label3D = $Gauge
+@onready var _chute: Marker3D = $Chute
+
+
+func _ready() -> void:
+	_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_glow.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
+	_glow.albedo_color = Color(GLOW, 0.0)
+	for mesh in _body.find_children("*", "MeshInstance3D", true, false):
+		(mesh as MeshInstance3D).material_overlay = _glow
+	stamped.connect(func(_b: Dictionary[StringName, int], _c: float) -> void: Sfx.play("ding"))
+	melt_started.connect(func(_b: Dictionary[StringName, int]) -> void: Sfx.play("clunk", 0.8))
+
+
+## Where stamped coins come out.
+func chute_position() -> Vector3:
+	return _chute.global_position
+
+
+## Presentation only: glow, shake and a turning cog while melting, and the gauge.
+func _process(delta: float) -> void:
+	if _state == null:
+		return
+	var melting := is_melting()
+	var melt_time := _stats.value(Stat.Id.MELT_TIME)
+	var done := 1.0 - clampf(_state.melt_left / melt_time, 0.0, 1.0) if melting else 0.0
+	_shake_time += delta
+	var pulse := 0.5 + 0.5 * sin(_shake_time * 8.0)
+	_glow.albedo_color.a = (0.25 + 0.15 * pulse + 0.2 * done) if melting else 0.0
+	_body.position = Vector3(sin(_shake_time * 61.0), 0, cos(_shake_time * 53.0)) * 0.02 if melting else Vector3.ZERO
+	if melting:
+		_cog.rotate_object_local(Vector3.UP, delta * 4.0)
+		_gauge.text = "MELTING %d%%" % int(done * 100.0)
+		_gauge.modulate = GLOW
+	else:
+		var batch := int(_stats.value(Stat.Id.BATCH_SIZE))
+		_gauge.text = "%d/%d" % [hopper_units(), batch] if hopper_units() < capacity() else "FULL %d" % hopper_units()
+		_gauge.modulate = READY if hopper_units() > 0 else Color.WHITE
 
 
 func setup(state: RunState.MachineState, stats: Stats, wallet: Wallet) -> void:
