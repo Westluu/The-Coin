@@ -292,6 +292,8 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
   - **Reviewer agent's findings, fixed:**
     - Hit-stop changed where scrap came to rest. The 0 s ticks of time scale 0 still ran the rules, and how many ran depended on real time, so juice on and juice off ended differently. Now `Run` is the only game script with a physics tick. It skips 0 s ticks and ticks glove, orders, yard (junk) and scrap in a fixed order. Systems have `tick(delta)`. `test_rules` fails any other script that defines `_physics_process`. `Controls` latches a smash press so a click during a freeze isn't lost, and clears it when the glove isn't on.
     - `Fx` puts back the time scale if it is freed mid-freeze.
+    - Second review: screen shake moved the aim, because aiming cast through the shaking camera. Aiming and clicks now use a still twin camera at the rest pose.
+    - Files also changed by the fixes: `run/run.gd`, `autoload/controls.gd`, `features/glove/glove.gd`, `features/orders/orders.gd`, `features/junk/yard.gd`, `features/scrap/scrap_field.gd`, `run/pool.gd`, `tests/unit/test_rules.gd`, `tests/selfplay/same_result.sh`.
     - `Pool`'s comments promised a `reset()` and a report that didn't exist. Callers set nodes up on take, and smash's summary now reports each pool's most in use.
   - Found on the way:
     - At time scale 0, Godot still runs physics ticks of 0 s, so a stuck freeze looked like a running game. Self-play now skips 0 s ticks. Its watchdog fails a run whose game time stops for 5 s, where before the run hung.

@@ -43,7 +43,8 @@ func _input(event: InputEvent) -> void:
 
 
 ## Latches presses on every physics tick, including the 0 s ticks of a hit-stop, so a
-## click during a freeze isn't lost: the glove takes it on the next real tick.
+## click on a signpost or the UI during a freeze still lands on the next real tick. A
+## swing can't restart mid-swing, so a click during a hit-stop doesn't swing again.
 func _physics_process(_delta: float) -> void:
 	# Only while the glove is on, so a click on the title screen can't swing later.
 	_smash_waiting = (_smash_waiting or Input.is_action_just_pressed("smash")) and mapping == Mapping.GLOVE

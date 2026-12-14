@@ -299,7 +299,7 @@ Rules:
 
 - **Calls down, signals up, events to observers.** A parent calls methods on its children. A child sends signals to its parent. The `Events` bus is only for observers: sound, screen shake, the HUD and self-play. **No game rule may depend on an `Events` listener.** If removing every listener breaks a rule, the rule is wired wrong.
 - **Systems ask `Flow` what is allowed.** `Flow` keeps one table of what each state allows (`ORDER`, `GLOVE`, `STEER_TANK`, `ENTER_CASINO`). `Orders` asks `flow.allows(Flow.Action.ORDER)` and keeps no flag of its own.
-- **The game runs on a fixed tick.** Game rules run in `_physics_process` at 60 ticks a second. Randomness comes from the run's seeded generator. The same seed and the same inputs give the same game, so self-play runs repeat exactly. Self-play can also run faster than real time for pacing reports.
+- **The game runs on a fixed tick.** Game rules run at 60 ticks a second. `Run` is the only game script with a `_physics_process`. It skips the 0 s ticks that hit-stop causes and calls `tick(delta)` on each system in a fixed order (`test_rules` enforces this). Randomness comes from the run's seeded generator. The same seed and the same inputs give the same game, so self-play runs repeat exactly. Self-play can also run faster than real time for pacing reports.
 - **The location scene holds the scenery and where things stand.** The shared system scenes (`MintMachine.tscn`, `Tank.tscn` and so on) are placed in each location scene in the editor. `Run` finds them by unique name and calls `setup()`.
 
 ## 7. The systems
@@ -659,7 +659,7 @@ Pool only what is made and freed many times a second.
 | Sound players | `Sfx` keeps its own pool (from the skeleton) |
 | Junk, bots, helpers | Not pooled. They number in the dozens and live for seconds to minutes |
 
-`Pool` is one small class: `take() -> Node` and `give(node)`. Pooled nodes reset themselves in `reset()`. A self-play run reports the most of each pool in use, so a pool that runs dry shows up in tests.
+`Pool` is one small class: `take() -> Node` and `give(node)`. The caller sets a node up each time it takes one. A self-play run reports the most of each pool in use, so a pool that runs dry shows up in tests.
 
 ### 8.7 Debug menu and cheats
 

@@ -18,7 +18,14 @@ var _rest: Transform3D
 func _ready() -> void:
 	look_at(look_target)
 	_rest = transform
-	Controls.camera = self
+	# Aiming and clicks use a still twin at the rest pose, so shake never moves where the
+	# mallet lands: presentation changes no rule (architecture 7.19).
+	var aim := Camera3D.new()
+	aim.name = "AimCamera"
+	aim.fov = fov
+	aim.transform = transform
+	get_parent().add_child.call_deferred(aim)
+	Controls.camera = aim
 	Events.smashed.connect(func(_at: Vector3, things_hit: int, _combo: int) -> void:
 		if things_hit > 0:
 			add_trauma(HIT_SHAKE))

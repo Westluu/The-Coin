@@ -6,7 +6,14 @@ cd "$(dirname "$0")/../.." || exit 1
 seed=${1:-1}
 states=""
 for args in "" "--juice=off" "--speed=8"; do
-	line=$(godot --always-on-top --path . -- --selfplay=smash --seed="$seed" $args 2>&1 | grep "SELFPLAY")
+	# A covered window draws no frames and fails the frame check; that says nothing about
+	# the rules, so try again (up to 3 times) before judging the run.
+	for try in 1 2 3; do
+		out=$(godot --always-on-top --path . -- --selfplay=smash --seed="$seed" $args 2>&1)
+		line=$(echo "$out" | grep "SELFPLAY")
+		echo "$out" | grep -q "was the window hidden" || break
+		echo "[$args] window hidden, retrying"
+	done
 	echo "[$args] $line"
 	case "$line" in *PASS*) ;; *) echo "FAIL: run did not pass"; exit 1 ;; esac
 	states="$states $(echo "$line" | sed -E 's/.*scrap state (-?[0-9]+).*/\1/')"
