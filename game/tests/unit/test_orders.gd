@@ -139,10 +139,17 @@ func test_no_bot_table_keeps_the_junk_roll() -> void:
 
 
 func test_a_bot_table_doesnt_shift_the_next_delivery() -> void:
-	orders.order(crate if false else _order(&"a", 0.0, 0.0))
+	orders.order(_order(&"a", 0.0, 0.0))
 	orders.order(_order(&"b", 0.0, 0.0))
 	var plain := _contents()
 	before_each()
 	orders.order(_with_bots(_order(&"a", 0.0, 0.0), 0.0))
 	orders.order(_with_bots(_order(&"b", 0.0, 0.0), 0.0))
 	expect(_contents() == plain, "two deliveries in a row land the same with or without a bot table")
+
+
+func test_used_junk_brings_both_bot_kinds() -> void:
+	var used := Catalog.order(&"used_junk")
+	var kinds := used.bots.map(func(line: WeightedBot) -> StringName: return line.bot.id)
+	expect(&"wander_bot" in kinds and &"rusted_bot" in kinds, "used junk's bots: %s" % [kinds])
+	expect(used.bot_chance > 0.0, "with a chance: %s" % used.bot_chance)

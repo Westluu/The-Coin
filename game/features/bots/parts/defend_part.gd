@@ -6,3 +6,8 @@ extends Resource
 
 func absorb(_bot: Bot, power: int) -> int:
 	return power
+
+
+## Shows the defence's state on the model each frame (a lid flying off): presentation only.
+func dress(_bot: Bot, _model: Node3D, _delta: float) -> void:
+	pass

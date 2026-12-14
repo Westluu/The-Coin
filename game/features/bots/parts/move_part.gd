@@ -6,6 +6,16 @@ extends Resource
 @export var speed := 1.0  ## metres per second
 
 
+## The bot starts or restarts moving (after waking or recovering).
+func begin(_bot: Bot) -> void:
+	pass
+
+
+## How high to draw the bot above the floor while it moves: presentation only.
+func lift(_bot: Bot) -> float:
+	return 0.0
+
+
 ## Its speed over a long way, for timing checks and planning.
 func average_speed() -> float:
 	return speed

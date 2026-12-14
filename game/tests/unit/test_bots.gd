@@ -169,3 +169,24 @@ func test_a_bot_cleared_mid_tick_does_no_more() -> void:
 	expect(hits[0] == 1, "one strike landed: %d" % hits[0])
 	expect(attacks[0] == 1, "and only one bot attacked: %d" % attacks[0])
 	expect(bots.pieces().is_empty(), "and no bots are left in the same tick: %d" % bots.pieces().size())
+
+
+func test_each_bot_keeps_its_own_lid() -> void:
+	var lidded: BotDef = Catalog.bot(&"wander_bot").duplicate()
+	lidded.model = null
+	var a := bots.spawn(lidded, Vector3(3, 0, 0))
+	var b := bots.spawn(lidded, Vector3(-3, 0, 0))
+	a.hit(1)
+	expect(a.part_state.get(&"lid_off", false) and not b.part_state.get(&"lid_off", false), "only the hit bot lost its lid")
+	expect(not b.hit(1), "the other's lid still blocks")
+
+
+func test_the_headbutt_takes_a_whole_heart() -> void:
+	var wander: BotDef = Catalog.bot(&"wander_bot").duplicate()
+	wander.model = null
+	var bot := bots.spawn(wander, Vector3(1.4, 0, 0))
+	bot.state = Bot.State.WINDING_UP
+	bot.timer = 0.01
+	var before := tank.hearts()
+	bots.tick(1.0 / 60.0)
+	expect(before - tank.hearts() == 2, "a whole heart (2 half hearts): %d" % (before - tank.hearts()))

@@ -29,7 +29,7 @@ def main():
     body = [ball(orange, 0.2 * S, p(0, 0, 0), (1.25, 1.0, 0.85))]
     body.append(ball(belly_m, 0.15 * S, p(0.03, -0.07, 0), (1.3, 0.8, 0.95), seg=8, rings=5))
     top = ball(fin, 0.12 * S, p(-0.04, 0.2, 0), (1.4, 0.9, 0.25), seg=6, rings=4)
-    top.rotation_euler = (0, math.radians(20), 0)  # Godot -20 deg about Z: Blender +20 about Y? (Z_g = -Y_b)
+    top.rotation_euler = (0, math.radians(20), 0)  # Godot's -20 deg about Z is +20 about Blender's Y (Z_g = -Y_b)
     body.append(top)
     for side in (-1.0, 1.0):
         body.append(ball(fin, 0.07 * S, p(0.0, -0.09, side * 0.16), (1.3, 0.4, 0.9), seg=6, rings=4))

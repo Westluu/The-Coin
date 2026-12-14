@@ -4,3 +4,4 @@
 # Godot cache and import data
 .godot/
 *.blend1
+__pycache__/

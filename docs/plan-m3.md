@@ -198,6 +198,11 @@ Not in this milestone:
   - What the parts remember (the lid, where it is in a hop) lives in `Bot.part_state`. `MovePart.average_speed()` serves timing checks.
   - Used junk now brings a wandering bot or a rusted one, 2:1, at 50%.
   - Three headbutts break a 3-heart tank. `bot_attack` spawns one bot only, because game over clears it.
+  - **Reviewer agent: ready, with small fixes, all done:**
+    - `Bot` knew Hop's and Lid's keys, against "no new code in `Bot`". The looks now live in the parts: `MovePart.lift(bot)` gives the drawn height and `DefendPart.dress(bot, model, delta)` shows the defence. `MovePart.begin(bot)` runs when a bot starts moving, so a hop lands instead of popping mid-air after a recovery. `Bot` holds no part's keys.
+    - The knocked-off lid barely showed. The model's dark seam is gone, so the top is dark and open without its pale tin lid, and the lid flies off spinning (screenshots checked).
+    - New tests: the headbutt takes a whole heart, used junk brings both kinds, and each bot keeps its own lid.
+    - A committed `__pycache__` is removed and ignored. The copied comments and a dead line in a test are fixed.
 
 ### 3.6 The auto-player defends, and the loop with danger
 

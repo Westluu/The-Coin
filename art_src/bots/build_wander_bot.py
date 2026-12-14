@@ -3,8 +3,9 @@
     /Applications/Blender.app/Contents/MacOS/Blender -b -P art_src/bots/build_wander_bot.py
 
 After the green bot in docs/art-concepts/b-lowpoly-3d-workshop.png: a boxy mossy-green body
-with one big yellow eye, a dented lid on top (its own object, "Lid", which the game knocks
-off on the first hit), and two spring legs it hops on. The origin is the middle of the floor under it.
+with one big yellow eye, a pale dented tin lid on top (its own object, "Lid", which the game
+knocks off on the first hit, leaving a dark open top), and two spring legs it hops on.
+Copied from build_rusted_bot.py, so some material names still say rust. The origin is the middle of the floor under it.
 It faces +Y in Blender, which is Godot's -Z (forward), so the game turns it with look_at.
 About 0.8 tall. Blender is Z up; the glTF export turns it to Godot's Y up.
 """
@@ -78,7 +79,7 @@ def main():
     parts = []
     # Body: a box on wheels, with a lighter panel and rivets on the front.
     parts.append(box(rust, (0.56, 0.48, 0.5), (0, 0, 0.45)))
-    parts.append(box(dark, (0.6, 0.52, 0.06), (0, 0, 0.72)))          # lid seam
+    parts.append(box(dark, (0.46, 0.38, 0.03), (0, 0, 0.71)))         # the open top, dark inside
     parts.append(box(panel, (0.3, 0.02, 0.16), (0.08, 0.245, 0.33)))   # a patch on the front
     for x, z in ((-0.22, 0.25), (0.22, 0.25), (-0.22, 0.64), (0.22, 0.64)):
         parts.append(ball(metal, 0.022, (x, 0.245, z)))
@@ -118,8 +119,9 @@ def main():
     bot.name = "WanderBot"
     bot.data.name = "WanderBot"
     # The lid: a dented plate with a handle, its own object so the game can knock it off.
-    lid_parts = [box(dark, (0.62, 0.54, 0.07), (0, 0, 0.8), rot=(0.06, -0.05, 0)),
-                 box(metal, (0.16, 0.05, 0.05), (0, 0, 0.86))]
+    lid_m = mat("Lid", (0.72, 0.70, 0.42), 0.5, 0.6)  # a pale tin lid: its absence shows
+    lid_parts = [box(lid_m, (0.64, 0.56, 0.08), (0, 0, 0.76), rot=(0.06, -0.05, 0)),
+                 box(metal, (0.16, 0.05, 0.05), (0, 0, 0.83))]
     bpy.ops.object.select_all(action="DESELECT")
     for o in lid_parts:
         o.select_set(True)
