@@ -24,7 +24,7 @@ const LIFT := 0.55         ## How far the grip rises when the mallet is raised.
 ## 1 wide along X, pushing toward -Z, handle up to the grip behind it.
 const BROOM := preload("res://art/models/glove/broom.glb")
 const BROOM_GRIP := Vector3(0, 1.25, 0.85)
-const BROOM_HEAD_TOP := Vector3(0, 0.2, 0.02)
+const BROOM_HEAD_TOP := Vector3(0, 0.34, 0.04)
 const BROOM_TURN := 14.0   ## how quickly the broom turns to face the way it moves
 
 var _stats: Stats

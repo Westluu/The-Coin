@@ -348,14 +348,14 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
 - [x] **Depends on:** 1.8.
 - [x] **Files:** `features/glove/glove.gd` (the broom on the right button), `features/scrap/scrap_field.gd` (`push`), `tests/selfplay/scenarios/sweep.gd`.
 - [x] **The change:** holding the right button shows the broom. Dragging it calls `ScrapField.push(from, to, BROOM_WIDTH)`, which moves pieces in the broom's path along with it.
-- [ ] **What you see:** big swipes move whole piles.
+- [x] **What you see:** big swipes move whole piles.
 - [x] **Live:** `--selfplay=sweep --seed=2` bursts 200 units at point A and sweeps toward a box at B for 5 seconds. It passes when at least 90% of the units are inside B.
 - [x] **Perf:**
   - **Metric:** the time of `push`.
   - **Probe:** `scrap_load` with a sweep over the full field.
   - **Fail:** the 95th percentile over 1 ms.
-- [ ] **Review:** sweeping feels generous early on, as the design scope asks.
-- **Built Dec 13, 2026, waiting for review.** Evidence:
+- [x] **Review:** sweeping feels generous early on, as the design scope asks.
+- **Done Dec 13, 2026. Approved in review once the broom was made chunkier: a deeper and taller head, bigger bristles, a thicker handle, and `BROOM_WIDTH` 2.2 m. The open perf question took the default: the tick while sweeping a full field is accepted for now.** Evidence:
   - `sweep --seed=2` passes with 200 of 200 units inside B. It also passes at speed 8 and with seed 1.
   - Unit runner: `45 passed`. Two new push tests check that only the strip ahead of the head moves, units are conserved, and a still broom pushes nothing.
   - **Perf (`sweep_load`, a separate probe):** fills the field to its cap, then sweeps across all of it. Push p95 is 0.61 to 0.85 ms (limit 1 ms). Frame cost p95 is 2.4 to 3.1 ms (limit 3.43 ms).

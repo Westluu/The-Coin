@@ -64,21 +64,21 @@ def main():
     wood, dark, bristle, band = mat("Wood", WOOD), mat("WoodDark", WOOD_DARK), mat("Bristle", BRISTLE, 0.95), mat("Band", BAND)
     parts = []
     # The head: a wooden block with a red band, and a row of bristle tufts under it.
-    parts.append(box(wood, (1.0, 0.18, 0.12), (0, 0, 0.16)))
-    parts.append(box(band, (1.02, 0.19, 0.035), (0, 0, 0.19)))
-    tufts = 9
+    parts.append(box(wood, (1.0, 0.34, 0.2), (0, 0, 0.26)))
+    parts.append(box(band, (1.02, 0.35, 0.06), (0, 0, 0.31)))
+    tufts = 7
     for i in range(tufts):
-        x = -0.45 + i * 0.9 / (tufts - 1)
-        parts.append(box(bristle, (0.085, 0.16, 0.12), (x, 0.01, 0.06), rot=(0.12, 0, 0)))
+        x = -0.43 + i * 0.86 / (tufts - 1)
+        parts.append(box(bristle, (0.13, 0.3, 0.18), (x, 0.02, 0.09), rot=(0.12, 0, 0)))
     # The handle from the head's top to just past the grip.
-    top = (0.0, -0.02, 0.2)
+    top = (0.0, -0.04, 0.34)
     dx, dy, dz = GRIP[0] - top[0], GRIP[1] - top[1], GRIP[2] - top[2]
     length = math.sqrt(dx * dx + dy * dy + dz * dz) + 0.25
     mid = (top[0] + dx * 0.5 * length / (length - 0.25), top[1] + dy * 0.5 * length / (length - 0.25),
            top[2] + dz * 0.5 * length / (length - 0.25))
     tilt = math.atan2(-dy, dz)  # lean back from upright toward -Y
-    parts.append(cylinder(wood, 0.045, length, mid, rot=(tilt, 0, 0)))
-    parts.append(cylinder(dark, 0.06, 0.08, top, rot=(tilt, 0, 0)))
+    parts.append(cylinder(wood, 0.075, length, mid, rot=(tilt, 0, 0)))
+    parts.append(cylinder(dark, 0.1, 0.12, top, rot=(tilt, 0, 0)))
     bpy.ops.object.select_all(action="DESELECT")
     for o in parts:
         o.select_set(True)
