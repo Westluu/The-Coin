@@ -16,11 +16,15 @@ var _hits_expected := 0
 var _units_expected := 0
 var _junk_hits := 0
 var _next_swing := START
+var _frames: Array[float] = []
+
+const BASELINE_P95_MS := 1.43  ## boot, step 1.4, M4 Mac
+const JUICE_ALLOWANCE_MS := 3.0
 
 
 func start() -> void:
 	seconds = 11.0
-	shot_times = [START, START + 4.0]
+	shot_times = [START + 0.08, START + 0.38, START + 4.0]  # first hit, first break, later
 	Events.junk_hit.connect(func(_kind: StringName, _at: Vector3, _broke: bool) -> void: _junk_hits += 1)
 
 
@@ -42,6 +46,11 @@ func step(_delta: float) -> void:
 		_next_swing += SWING_EVERY
 
 
+func frame(ms: float) -> void:
+	if time >= START:
+		_frames.append(ms)
+
+
 func check() -> Array[String]:
 	var out: Array[String] = []
 	var run := (world as Game).run
@@ -57,11 +66,16 @@ func check() -> Array[String]:
 		out.append("%d scrap pieces still moving at the end" % run.scrap_field.moving_count())
 	if run.scrap_field.total_units() != _units_expected:
 		out.append("scrap burst %d units, expected %d" % [run.scrap_field.total_units(), _units_expected])
+	if _frames.size() < 60:
+		out.append("only %d frames measured; was the window hidden?" % _frames.size())
+	elif percentile(_frames, 0.95) > BASELINE_P95_MS + JUICE_ALLOWANCE_MS:
+		out.append("frame cost p95 %.2f ms is over %.2f ms" % [percentile(_frames, 0.95), BASELINE_P95_MS + JUICE_ALLOWANCE_MS])
 	return out
 
 
 func summary() -> String:
-	return "%d junk_hit events, %d scrap units" % [_junk_hits, (world as Game).run.scrap_field.total_units()]
+	return "%d junk_hit events, %d scrap units; frame cost p95 %.2f ms over %d frames" % [
+		_junk_hits, (world as Game).run.scrap_field.total_units(), percentile(_frames, 0.95), _frames.size()]
 
 
 func _first_unbroken() -> Junk:

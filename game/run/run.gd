@@ -54,6 +54,8 @@ func setup(location_: LocationDef, state_: RunState, profile_: ProfileState, flo
 	add_child(signpost_panel)
 	gate_signpost.pressed.connect(func(s: Signpost) -> void: signpost_panel.toggle(s, _order_rows))
 	glove.swung.connect(func(_at: Vector3) -> void: signpost_panel.close())
+	add_child(Fx.new())
+	Music.play("workshop")
 	glove.setup(stats)
 	glove.swung.connect(smash.resolve)
 	flow.state_changed.connect(_on_flow_changed)

@@ -32,6 +32,8 @@ var _shot_index := 0
 var _finished := false
 var _wrong_ticks := 0                ## Ticks whose length wasn't 1/60 s.
 var _frame_start_usec := 0
+var _last_tick_msec := 0  ## real time of the last tick that moved game time: the watchdog's clock
+const STALL_SECONDS := 5.0  ## no tick for this long in real time fails the run
 var _frame_logic_usec := 0
 
 
@@ -102,9 +104,31 @@ func _frame_logic_done() -> void:
 	_frame_logic_usec = Time.get_ticks_usec()
 
 
+## Watchdog: if game time stops moving (a time scale left at 0), fail instead of hanging.
+func _process(_delta: float) -> void:
+	if _finished or _scenario == null or _last_tick_msec == 0:
+		return
+	if Time.get_ticks_msec() - _last_tick_msec > STALL_SECONDS * 1000.0:
+		_finished = true
+		print("SELFPLAY FAIL after %.1fs (seed %d): game time stopped for %.0f s (time scale %s)" % [
+			_time, run_seed, STALL_SECONDS, Engine.time_scale])
+		_quit(1)
+
+
+## Stops the music and waits for the audio thread to let go of it before quitting.
+func _quit(code: int) -> void:
+	Music.stop()
+	for i in 2:
+		await get_tree().process_frame
+	get_tree().quit(code)
+
+
 func _physics_process(delta: float) -> void:
 	if _finished or _scenario == null or _scenario.world == null:
 		return
+	if delta == 0.0:
+		return  # hit-stop: time scale 0 still runs ticks, but no game time passes
+	_last_tick_msec = Time.get_ticks_msec()
 	if not is_equal_approx(delta, 1.0 / TICKS_PER_SECOND):
 		_wrong_ticks += 1
 	_time += delta
@@ -128,7 +152,7 @@ func _finish() -> void:
 	print("SELFPLAY %s after %.1fs (seed %d): %s" % [verdict, _time, run_seed, _scenario.summary()])
 	for f in failures:
 		print("  - ", f)
-	get_tree().quit(0 if failures.is_empty() else 1)
+	await _quit(0 if failures.is_empty() else 1)
 
 
 # Saves a screenshot, or gives up after 30 frames if the window isn't drawn.

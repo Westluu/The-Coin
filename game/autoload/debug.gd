@@ -1,0 +1,63 @@
+extends CanvasLayer
+## The debug menu (architecture 8.7). F1 shows the frame rate and a switch for each piece
+## of juice, so its effect can be judged by turning it off. Presentation asks
+## Debug.on(&"shake") before doing that thing. `--juice=off` starts with all of them off,
+## which self-play uses to prove juice changes no rule. M mutes. Holds no game state.
+
+const SWITCHES: Dictionary[StringName, String] = {
+	&"hitstop": "Hit-stop",
+	&"shake": "Screen shake",
+	&"flash": "White flash",
+	&"squash": "Squash and stretch",
+	&"dust": "Dust and sparks",
+	&"sound": "Sound",
+}
+
+var _on: Dictionary[StringName, bool] = {}
+var _panel: PanelContainer
+var _fps: Label
+
+
+func _ready() -> void:
+	layer = 100
+	var start_on := not ("--juice=off" in OS.get_cmdline_user_args())
+	for key in SWITCHES:
+		_on[key] = start_on
+	_panel = PanelContainer.new()
+	_panel.position = Vector2(16, 80)
+	_panel.visible = false
+	add_child(_panel)
+	var list := VBoxContainer.new()
+	_panel.add_child(list)
+	_fps = Label.new()
+	list.add_child(_fps)
+	for key in SWITCHES:
+		var box := CheckBox.new()
+		box.text = SWITCHES[key]
+		box.button_pressed = start_on
+		box.toggled.connect(func(pressed: bool) -> void: _on[key] = pressed)
+		list.add_child(box)
+	var hint := Label.new()
+	hint.text = "F1 hide   M mute"
+	list.add_child(hint)
+
+
+func on(key: StringName) -> bool:
+	return OS.is_debug_build() == false or _on.get(key, true)
+
+
+func _process(_delta: float) -> void:
+	if _panel.visible:
+		_fps.text = "%d fps" % Engine.get_frames_per_second()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	match key.physical_keycode:
+		KEY_F1:
+			if OS.is_debug_build():
+				_panel.visible = not _panel.visible
+		KEY_M:
+			AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))

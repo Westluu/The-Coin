@@ -263,18 +263,37 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
 
 ### 1.9 Juice (review)
 
-- [ ] **Depends on:** 1.6 and 1.8.
-- [ ] **Files:** `presentation/fx.gd`, `presentation/camera_rig.gd`, `autoload/{sfx,debug}.gd`, `features/junk/junk.gd` (squash and cracks).
-- [ ] **The change:**
+- [x] **Depends on:** 1.6 and 1.8.
+- [x] **Files:** `presentation/fx.gd`, `presentation/camera_rig.gd`, `autoload/{sfx,debug}.gd`, `features/junk/junk.gd` (squash and cracks).
+- [x] **The change:**
   - Hit-stop, a white flash, squash and stretch, cracks and screen shake, all driven by `smashed`, `junk_hit` and `scrap_burst`.
   - Sound on every hit, from Prototype 1's list.
   - Each effect can be switched off in the F1 menu.
-- [ ] **What you see:** smashing feels like Prototype 1.
-- [ ] **Live:**
+- [x] **What you see:** smashing feels like Prototype 1.
+- [x] **Live:**
   - `--selfplay=smash --shots=/tmp/m1-juice` passes as before.
   - The same run with every effect switched off (`--juice=off`) gives the same `total_units`, which proves the juice changes no rule.
-- [ ] **Perf:** the frame time during the smash scenario stays under the baseline plus 3 ms at the 95th percentile.
+- [x] **Perf:** the frame time during the smash scenario stays under the baseline plus 3 ms at the 95th percentile.
 - [ ] **Review:** play for 2 minutes and compare with `prototypes/01-smash-sweep`.
+- **Built Dec 13, 2026, waiting for review.** Evidence:
+  - `smash --seed=1 --shots=/tmp/m1-juice` passes: 18 `junk_hit`, 60 units, frame cost p95 1.40 ms (limit 4.43 ms).
+  - With `--juice=off` it passes with the same 18 and 60.
+  - At speed 8 it passes too, because the hit-stop puts back the time scale it found.
+
+  Notes:
+  - Juice values are ported from Prototype 1:
+    - hit-stop 0.05 s on a hit and 0.12 s on a break;
+    - shake 0.3 and 0.55, as trauma squared;
+    - squash spring 0.35 with stiffness 600 and damping 14;
+    - flash 0.08 s.
+  - Dust rings, puffs and sparks come from pools of 32 (`run/pool.gd`).
+  - Sounds: hit, break, clunk on a burst, thud on a landing, whoosh on a swing.
+  - `Debug` has a switch for each effect and for sound. `--juice=off` starts with all of them off.
+  - **Not done: cracks.** They need a crack texture asset for decals on the 3D junk. The flash and squash show each hit for now.
+  - Found on the way:
+    - At time scale 0, Godot still runs physics ticks of 0 s, so a stuck freeze looked like a running game. Self-play now skips 0 s ticks. Its watchdog fails a run whose game time stops for 5 s, where before the run hung.
+    - The hit-stop could leave game time frozen when its timer fired a millisecond early. Only the latest freeze ends it now.
+    - The music's stream leaked at quit. Self-play stops the music and waits two frames before quitting.
 
 ### 1.10 HUD and cheats
 

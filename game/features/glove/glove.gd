@@ -101,6 +101,7 @@ func swing() -> void:
 		return
 	_t = 0.0
 	_hit_done = false
+	Sfx.play("whoosh", 1.2)
 
 
 ## Where the mallet lands: the aim point under the ring, not the lagging glove.
