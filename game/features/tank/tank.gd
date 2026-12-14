@@ -3,7 +3,7 @@ extends Node3D
 ## Bubbles' tank (architecture 7.14): the one thing to protect. It owns RunState.tank's
 ## hearts, in half hearts. Bots hit it; at 0 it sends `broken` up to Run, which decides what
 ## that means (game over in Playing, the boss winning in a fight). Its look is glass with
-## water, gravel and weed on a striped stand, with Bubbles swimming laps inside.
+## water, gravel and weed on a striped stand (a Blender model), with Bubbles swimming laps inside.
 ## Run forwards its signals to Events.
 
 signal was_hit(hearts: int, most: int)
@@ -11,6 +11,9 @@ signal repaired(hearts: int, most: int)
 signal broken
 
 const BubblesScript := preload("res://features/tank/bubbles.gd")
+## Built in Blender by art_src/tank/build_tank.py: "Stand", and "Bowl" (at the glass's centre)
+## holding the gravel, weed, water, surface and glass.
+const MODEL := preload("res://art/models/tank/tank.glb")
 const WATER := preload("res://art/shaders/water.gdshader")
 
 @export var radius := 0.8
@@ -73,20 +76,51 @@ func target_point() -> Vector3:
 func _ready() -> void:
 	var r := radius
 	_centre = Vector3(0, 0.35 + r, 0)
-	_build_stand()
-	_glass_root = Node3D.new()
-	_glass_root.position = _centre
-	add_child(_glass_root)
-	_build_inside(r)
+	var model: Node3D = MODEL.instantiate()
+	add_child(model)
+	_glass_root = model.find_child("Bowl") as Node3D
+	_dress_bowl(r)
+	Models.spawn("survival-kit/rock-a", _glass_root, Vector3(-0.32, -0.6, -0.15), 0, 0.5)
+	Models.spawn("survival-kit/rock-c", _glass_root, Vector3(0.34, -0.6, -0.2), 40, 0.45)
 	_bubbles = BubblesScript.new()
 	_glass_root.add_child(_bubbles)
-	_build_glass(r)
 	_cracks = Node3D.new()
 	_glass_root.add_child(_cracks)
 	was_hit.connect(func(_h: int, _m: int) -> void: _on_hit_look())
 	repaired.connect(func(_h: int, _m: int) -> void:
 		for c in _cracks.get_children():
 			c.queue_free())
+
+
+## The model's water, surface and glass get the materials a .glb can't carry: the water
+## shader, and see-through glass drawn after the water so both show.
+func _dress_bowl(r: float) -> void:
+	var water := _glass_root.find_child("Water") as MeshInstance3D
+	var wm := ShaderMaterial.new()
+	wm.shader = WATER
+	wm.set_shader_parameter("level", r * 0.5)
+	wm.render_priority = 1
+	water.material_override = wm
+	var surface := _glass_root.find_child("Surface") as MeshInstance3D
+	var sm := StandardMaterial3D.new()
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.albedo_color = Color(0.7, 0.95, 1.0, 0.18)
+	sm.roughness = 0.05
+	sm.render_priority = 1
+	surface.material_override = sm
+	var glass := _glass_root.find_child("Glass") as MeshInstance3D
+	var gm := StandardMaterial3D.new()
+	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gm.albedo_color = Color(0.85, 0.96, 1.0, 0.16)
+	gm.roughness = 0.04
+	gm.metallic_specular = 0.9
+	gm.rim_enabled = true
+	gm.rim = 0.6
+	gm.rim_tint = 0.2
+	gm.render_priority = 2
+	glass.material_override = gm
+	for mesh: MeshInstance3D in [water, surface, glass]:
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Presentation only: Bubbles swims laps, faster in a panic; the glass shakes on a hit; a
@@ -134,64 +168,3 @@ func _add_crack() -> void:
 		at += step
 		angle += randf_range(-0.9, 0.9)
 
-
-func _build_stand() -> void:
-	Shapes.part(self, Shapes.tube(0.78, 0.32, 16), Color(0.36, 0.38, 0.44), Vector3(0, 0.16, 0))
-	Shapes.part(self, Shapes.tube(0.8, 0.1, 16), Color(0.98, 0.76, 0.2), Vector3(0, 0.22, 0))
-	Shapes.part(self, Shapes.tube(0.62, 0.08, 16), Color(0.28, 0.29, 0.34), Vector3(0, 0.36, 0))
-
-
-func _build_inside(r: float) -> void:
-	var level := r * 0.5   # water line above the centre
-	var water := MeshInstance3D.new()
-	water.mesh = Shapes.ball(r * 0.95, 16, 24)
-	var wm := ShaderMaterial.new()
-	wm.shader = WATER
-	wm.set_shader_parameter("level", level)
-	wm.render_priority = 1
-	water.material_override = wm
-	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_glass_root.add_child(water)
-	# The surface must be see-through, or a high camera can't see the fish.
-	var surface := MeshInstance3D.new()
-	surface.mesh = Shapes.tube(sqrt(pow(r * 0.95, 2) - level * level), 0.01, 24)
-	var sm := StandardMaterial3D.new()
-	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sm.albedo_color = Color(0.7, 0.95, 1.0, 0.18)
-	sm.roughness = 0.05
-	sm.render_priority = 1
-	surface.material_override = sm
-	surface.position = Vector3(0, level, 0)
-	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_glass_root.add_child(surface)
-	var gravel := Shapes.part(_glass_root, Shapes.ball(r * 0.75, 4, 12), Color(0.93, 0.84, 0.62), Vector3(0, -r * 0.78, 0))
-	gravel.scale = Vector3(1, 0.3, 1)
-	Models.spawn("survival-kit/rock-a", _glass_root, Vector3(-0.32, -0.6, -0.15), 0, 0.5)
-	Models.spawn("survival-kit/rock-c", _glass_root, Vector3(0.34, -0.6, -0.2), 40, 0.45)
-	for at: Vector3 in [Vector3(-0.35, -0.55, -0.2), Vector3(0.38, -0.55, 0.18), Vector3(0.05, -0.55, -0.4)]:
-		for i in 3:
-			var blade := Shapes.part(_glass_root, Shapes.capsule(0.035, 0.3), Color(0.3, 0.72, 0.32), at + Vector3(i * 0.05 - 0.05, 0.12, 0))
-			blade.rotation_degrees = Vector3(randf_range(-15, 15), 0, randf_range(-20, 20))
-
-
-func _build_glass(r: float) -> void:
-	# Drawn after the water (render_priority) so both show.
-	var glass := StandardMaterial3D.new()
-	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass.albedo_color = Color(0.85, 0.96, 1.0, 0.16)
-	glass.roughness = 0.04
-	glass.metallic_specular = 0.9
-	glass.rim_enabled = true
-	glass.rim = 0.6
-	glass.rim_tint = 0.2
-	glass.render_priority = 2
-	var ball := MeshInstance3D.new()
-	ball.mesh = Shapes.ball(r, 16, 24)
-	ball.material_override = glass
-	ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_glass_root.add_child(ball)
-	var lip := MeshInstance3D.new()
-	lip.mesh = Shapes.ring(r * 0.55, r * 0.62, 24, 6)
-	lip.material_override = glass
-	lip.position = Vector3(0, r * 0.8, 0)
-	_glass_root.add_child(lip)
