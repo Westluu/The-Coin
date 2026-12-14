@@ -140,3 +140,32 @@ func test_pile_slides_on_after_the_broom_stops() -> void:
 		at_rest = maxf(at_rest, field._pos[i].x)
 	expect(at_rest > at_stop + 0.05, "it slid on: %.2f -> %.2f" % [at_stop, at_rest])
 	expect(field.moving_count() == 0, "then it stopped")
+
+
+func test_take_in_leaves_every_other_piece_as_it_was() -> void:
+	for i in 10:
+		field.place(Vector3(i - 5.0, 0, 3.0), tin if i % 2 else copper, i + 1)
+	field.place(Vector3(0, 0, -3.0), tin, 50)
+	field.place(Vector3(0.3, 0, -3.0), copper, 7)
+	field.burst(Vector3(4, 0, 0), tin, 4)  # still in the air after one tick
+	field.tick(1.0 / 60.0)  # placed pieces settle on their first tick
+	var before := {}
+	for i in field.piece_count():
+		if field._pos[i].z > 2.0:
+			before[field._pos[i]] = [field._units[i], field._metal[i], field._shape[i]]
+	var lots := field.take_in(Rect2(-1, -4, 2, 2))
+	expect(lots.size() == 2 and lots[0].units == 50 and lots[1].units == 7, "tin 50 then copper 7: %s" % [lots.map(func(l: ScrapLot) -> int: return l.units)])
+	for i in field.piece_count():
+		if field._pos[i].z > 2.0:
+			var was: Array = before.get(field._pos[i], [])
+			expect(was == [field._units[i], field._metal[i], field._shape[i]], "piece at %s changed: %s -> %s" % [field._pos[i], was, [field._units[i], field._metal[i], field._shape[i]]])
+	expect(field.total_units() == 55 + 4, "the rest kept: %d" % field.total_units())
+	expect(field.moving_count() == 4, "the burst still flies: %d moving" % field.moving_count())
+
+
+func test_take_in_respects_max_lots() -> void:
+	field.place(Vector3(0, 0, 0), tin, 5)
+	field.place(Vector3(0.2, 0, 0), copper, 6)
+	var lots := field.take_in(Rect2(-1, -1, 2, 2), 1)
+	expect(lots.size() == 1 and lots[0].metal == tin, "only the first metal taken")
+	expect(field.units_of(copper) == 6, "copper left on the floor")

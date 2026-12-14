@@ -5,6 +5,8 @@ extends RefCounted
 var failures: Array[String] = []
 ## Checks made by the current test. A test that makes none failed to run, usually a script error.
 var checks := 0
+## Engine or script errors this test expects (a refusal it provokes on purpose). Any more fail it.
+var allowed_errors := 0
 
 
 func before_each() -> void:

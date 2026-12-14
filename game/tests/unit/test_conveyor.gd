@@ -89,3 +89,30 @@ func test_full_belt_leaves_scrap_on_the_floor() -> void:
 	expect(field.total_units() + belt.units_on_belt() == 5 * (belt.capacity() + 3),
 		"nothing lost: %d on the floor, %d on the belt" % [field.total_units(), belt.units_on_belt()])
 	expect(field.total_units() > 0, "some scrap still on the floor")
+
+
+func test_stalled_belt_queues_lots_a_gap_apart() -> void:
+	accepting = false
+	for i in 5:
+		_drop(tin, 3, 0.7)
+		_run(0.6)
+	_run(4.0)
+	var p: Array[float] = belt._progress
+	expect(p.size() == 5, "five lots queued: %d" % p.size())
+	expect(is_equal_approx(p[0], belt._length), "the front lot waits at the end: %.2f" % p[0])
+	for i in range(1, p.size()):
+		expect(is_equal_approx(p[i - 1] - p[i], Conveyor.GAP), "lots %d and %d are %.2f apart" % [i - 1, i, p[i - 1] - p[i]])
+
+
+func test_one_free_spot_takes_one_metal_and_leaves_the_rest() -> void:
+	accepting = false
+	for i in belt.capacity() - 1:
+		_drop(tin, 1, 0.7)
+		_run(0.6)
+	_run(4.0)
+	expect(belt.lot_count() == belt.capacity() - 1, "one spot left: %d lots" % belt.lot_count())
+	_drop(copper, 5, 0.7)
+	_drop(tin, 9, 0.9)
+	_run(1.0)
+	expect(belt.lot_count() == belt.capacity(), "the belt is full")
+	expect(field.units_of(tin) == 9 and field.units_of(copper) == 0, "copper went on, the tin stayed on the floor: tin %d, copper %d" % [field.units_of(tin), field.units_of(copper)])

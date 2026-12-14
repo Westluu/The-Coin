@@ -26,7 +26,33 @@ var active := false
 var income: Dictionary[StringName, float] = {}
 var run_seed := 1                        ## Read by Game when it starts a run.
 
+## Counts engine and script errors (not warnings) while a scenario runs: any error fails it,
+## because GDScript errors stop a function without failing anything on their own.
+class ErrorWatch extends Logger:
+	var errors: Array[String] = []
+	var _lock := Mutex.new()
+
+	func _log_error(function: String, file: String, line: int, code: String, rationale: String,
+			_editor_notify: bool, error_type: int, _backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type == ERROR_TYPE_WARNING:
+			return
+		_lock.lock()
+		if errors.size() < 1000:
+			errors.append("%s (%s:%d in %s)" % [rationale if rationale != "" else code, file, line, function])
+		_lock.unlock()
+
+	func _log_message(_message: String, _error: bool) -> void:
+		pass
+
+	func taken() -> Array[String]:
+		_lock.lock()
+		var out := errors.duplicate()
+		_lock.unlock()
+		return out
+
+
 var _scenario: SelfPlayScenario
+var _errors := ErrorWatch.new()
 var _seconds := 0.0
 var _time := 0.0
 var _shots := ""
@@ -45,6 +71,7 @@ func _ready() -> void:
 		set_physics_process(false)
 		return
 	active = true
+	OS.add_logger(_errors)
 	var path := "res://tests/selfplay/scenarios/%s.gd" % args["selfplay"]
 	if not ResourceLoader.exists(path):
 		push_error("no scenario " + path)
@@ -151,6 +178,9 @@ func _finish() -> void:
 	var failures := _scenario.check()
 	for problem in Catalog.problems:
 		failures.append("data: " + problem)
+	var errors := _errors.taken()
+	if not errors.is_empty():
+		failures.append("%d engine or script errors, first: %s" % [errors.size(), "; ".join(errors.slice(0, 3))])
 	if _wrong_ticks > 0:
 		failures.append("%d ticks were not 1/%d s long" % [_wrong_ticks, TICKS_PER_SECOND])
 	var verdict := "PASS" if failures.is_empty() else "FAIL"

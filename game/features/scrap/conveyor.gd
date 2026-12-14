@@ -108,11 +108,14 @@ func _set_stalled(now: bool) -> void:
 func _process(_delta: float) -> void:
 	for i in _looks.size():
 		var look := _looks[i]
-		look.visible = i < _lots.size() and _progress[i] >= 0.0
+		look.visible = i < _lots.size()
 		if not look.visible:
 			continue
 		var lot := _lots[i]
-		look.position = _start.position.lerp(_end.position, _progress[i] / _length)
+		# A lot still waiting to move onto the belt sits stacked at its start, in view.
+		var along := maxf(_progress[i], 0.0) / _length
+		var waiting := maxf(-_progress[i], 0.0) / GAP
+		look.position = _start.position.lerp(_end.position, along) + Vector3(0, waiting * 0.25, 0)
 		look.scale = Vector3.ONE * ScrapField._size_for(lot.units) * 1.2
 		look.material_override = _material(lot.metal)
 

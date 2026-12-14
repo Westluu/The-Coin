@@ -353,12 +353,6 @@ transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -6.4
 [node name="Conveyor2" type="Node3D" parent="." unique_id=1876279428 instance=ExtResource("8_tcmjj")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -6.4, 0, 0.4)
 
-[node name="ConveyorIn" type="Marker3D" parent="." unique_id=925589217]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.4, 0.42, -2.5)
-
-[node name="ConveyorEnd" type="Marker3D" parent="." unique_id=815116414]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.4, 0.42, 1.2)
-
 [node name="CoinChute" type="Marker3D" parent="." unique_id=760926518]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8, 0.8, -2.9)
 

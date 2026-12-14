@@ -42,6 +42,7 @@ var _units := PackedInt32Array()
 var _metal := PackedInt32Array()   # index into _metals
 var _yaw := PackedFloat32Array()
 var _size := PackedFloat32Array()  # drawn scale, cached: it changes only with units
+var _shape := PackedByteArray()    # which of SHAPES a piece is drawn as, fixed when it's made
 var _metals: Array[MetalDef] = []
 var _groups: Array[MultiMeshInstance3D] = []  # metal index * SHAPES.size() + shape
 var _slot := PackedInt32Array()    # each row's instance index within its group
@@ -121,7 +122,7 @@ func moving_count() -> int:
 
 
 func clear() -> void:
-	for a: Variant in [_pos, _vel, _units, _metal, _yaw, _size, _slot, _moving, _is_moving]:
+	for a: Variant in [_pos, _vel, _units, _metal, _yaw, _size, _shape, _slot, _moving, _is_moving]:
 		a.clear()
 	_dirty = true
 
@@ -192,6 +193,7 @@ func _add(at: Vector3, v: Vector3, m: int, units: int) -> void:
 	_units.append(units)
 	_yaw.append(_rng.randf() * TAU)
 	_size.append(_size_for(units))
+	_shape.append(i % SHAPES.size())
 	var g := _group_of(i)
 	_slot.append(_used[g])
 	_used[g] += 1
@@ -276,8 +278,10 @@ func _keep_rows(keep: PackedByteArray) -> void:
 	var yaw := PackedFloat32Array()
 	var size := PackedFloat32Array()
 	var moving := PackedByteArray()
+	var shape := PackedByteArray()
 	for i in _pos.size():
 		if keep[i] == 1:
+			shape.append(_shape[i])
 			pos.append(_pos[i])
 			vel.append(_vel[i])
 			units.append(_units[i])
@@ -292,6 +296,7 @@ func _keep_rows(keep: PackedByteArray) -> void:
 	_yaw = yaw
 	_size = size
 	_is_moving = moving
+	_shape = shape
 	_slot.resize(_pos.size())
 	_moving.clear()
 	for i in _pos.size():
@@ -368,7 +373,7 @@ func _metal_index(metal: MetalDef) -> int:
 
 
 func _group_of(i: int) -> int:
-	return _metal[i] * SHAPES.size() + (i % SHAPES.size())
+	return _metal[i] * SHAPES.size() + _shape[i]
 
 
 ## A row changed group, or everything was cleared: give every row a slot again and write
@@ -419,7 +424,7 @@ func _transform(i: int) -> Transform3D:
 	var c := cos(_yaw[i]) * _size[i]
 	var n := sin(_yaw[i]) * _size[i]
 	var turn := Basis(Vector3(c, 0, -n), Vector3(0, _size[i], 0), Vector3(n, 0, c))
-	return Transform3D(turn * SHAPE_TILT[i % SHAPES.size()], _pos[i])
+	return Transform3D(turn * SHAPE_TILT[_shape[i]], _pos[i])
 
 
 ## Pieces that hold more units are drawn a little bigger.

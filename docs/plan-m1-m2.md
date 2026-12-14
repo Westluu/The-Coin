@@ -406,6 +406,16 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
   - The mouth is marked on the floor with Kenney's `indicator-special-arrow`, pointing up the belt.
   - Until the machine exists, `Run` gives the belt a stand-in that refuses. A full belt stalls, and nothing is lost.
   - Scenarios that scatter scrap now count units on the belt as kept, and `sweep` bursts away from the mouth.
+  - **Reviewer agent's findings, fixed:**
+    - Every intake made floor pieces swap between nut and bolt. A piece's shape came from its row number, and taking rows out shifted them. The shape is now its own row array, set when the piece is made.
+    - Eight rule breaks passed every test, and self-play passed a run with 8,400 script errors. Both runners now fail on any engine or script error through a `Logger`. A unit test that provokes one on purpose declares it in `allowed_errors`. New tests cover:
+      - queue spacing on a stalled belt;
+      - one free spot with two metals in the mouth;
+      - `take_in` leaving every other piece unchanged (units, metal and shape) and leaving airborne pieces;
+      - `max_lots`.
+    - Lots waiting to move onto the belt were hidden. They now sit stacked at its start.
+    - The skeleton's unused `ConveyorIn` and `ConveyorEnd` markers, named the opposite way round, are removed.
+    - **Carried to 2.3:** one lot can hold a whole merged pile, so the machine must be able to take part of a lot. Otherwise a lot bigger than the hopper stalls the belt for good.
 
 ### 2.3 The mint machine
 

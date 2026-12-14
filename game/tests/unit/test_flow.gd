@@ -62,5 +62,6 @@ func test_every_state_has_a_row() -> void:
 
 
 func test_go_refuses_a_move_not_in_the_diagram() -> void:
+	allowed_errors = 1  # go() reports the bad move with push_error
 	expect(not flow.go(Flow.State.BOSS_FIGHT), "TITLE -> BOSS_FIGHT refused")
 	expect(flow.state == Flow.State.TITLE, "state unchanged")
