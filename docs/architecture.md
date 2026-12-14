@@ -433,7 +433,7 @@ The belt from the yard to the hopper.
 
 - **Owns:** the lots riding the belt (moment timescale): metal, units and how far along each one is.
 - **Reads:** its mouth (`Rect2`) and length from the scene.
-- **Interface:** each tick, `scrap_field.take_in(mouth)`, move the lots along, and at the end `machine.accept(metal, units) -> bool`. If `accept` refuses, the belt stops.
+- **Interface:** each tick, `scrap_field.take_in(mouth)`, move the lots along, and at the end `machine.accept(metal, units) -> int`, which returns how many units the hopper took. What it couldn't take stays on the front lot, and the belt stops until there is room.
 - **Events:** `conveyor_stalled(stalled: bool)`.
 - **Notes:** the belt holds a fixed number of lots. When it is full, `take_in` takes nothing and the scrap stays on the floor where you can see it.
 
@@ -443,7 +443,7 @@ Melts and stamps.
 
 - **Owns:** `RunState.machine`: `hopper` and `batch` (metal id to units) and `melt_left`.
 - **Reads:** `MetalDef`. Stats `HOPPER_CAPACITY`, `BATCH_SIZE`, `MELT_TIME` and `COIN_YIELD`.
-- **Interface:** `accept(metal, units) -> bool`. `start_early()`, for a tap on the machine. `fill() -> float`, from 0 to 1, for the gauge. Signal `stamped(batch, coins)`.
+- **Interface:** `accept(metal, units) -> int` (units taken, up to the hopper's room). `start_early()`, for a tap on the machine. `fill() -> float`, from 0 to 1, for the gauge. Signal `stamped(batch, coins)`.
 - **Events:** `melt_started(batch)`. `coins_stamped(batch, coins, at)`, which the press animation and coin pickups use.
 - **Notes:** each tick, if nothing is melting and the hopper holds `BATCH_SIZE` units (or `start_early` was called with anything in it), it moves up to `BATCH_SIZE` units from hopper to batch, cheapest metal first, and sets `melt_left = MELT_TIME`. When `melt_left` reaches 0, it calls `wallet.add(COINS, Σ units × coin_value × COIN_YIELD, &"press")`. It keeps running in every flow state, including the boss fight.
 

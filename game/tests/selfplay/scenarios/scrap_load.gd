@@ -17,7 +17,13 @@ var _sent := 0
 var _most_moving := 0
 
 
+var _stamped_units := 0
+
+
 func start() -> void:
+	Events.coins_stamped.connect(func(batch: Dictionary[StringName, int], _coins: float, _at: Vector3) -> void:
+		for id in batch:
+			_stamped_units += batch[id])
 	seconds = START + 10.0
 	shot_times = [START + 9.0]
 
@@ -50,10 +56,10 @@ func check() -> Array[String]:
 	var field := (world as Game).run.scrap_field
 	if _reached_cap_at < 0.0:
 		out.append("never reached the cap of %d pieces" % field.cap)
-	# Scrap that lands in the conveyor's mouth rides the belt: it counts as kept.
-	var kept := field.total_units() + (world as Game).run.conveyor.units_on_belt()
+	# Scrap that lands in the conveyor's mouth goes on to the machine: still kept.
+	var kept := (world as Game).run.scrap_units_held() + _stamped_units
 	if kept != _sent:
-		out.append("units lost: %d of %d (floor %d, belt %d)" % [kept, _sent, field.total_units(), kept - field.total_units()])
+		out.append("units lost: %d of %d (floor %d, the rest on the belt, in the machine or stamped)" % [kept, _sent, field.total_units()])
 	if field.piece_count() > field.cap:
 		out.append("%d pieces, over the cap" % field.piece_count())
 	var tick_p95 := percentile(_ticks, 0.95)

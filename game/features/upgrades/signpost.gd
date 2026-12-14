@@ -28,7 +28,7 @@ var _time := 0.0
 
 
 func _ready() -> void:
-	add_to_group(&"signposts")
+	add_to_group(&"clickables")
 	_model = MODEL.instantiate()
 	_model.scale = Vector3.ONE * size
 	add_child(_model)

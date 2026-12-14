@@ -118,17 +118,18 @@ func _process(delta: float) -> void:
 	_ring.scale = Vector3(pulse, 0.05, pulse)
 
 
-## A click goes to the UI under the pointer, then to a signpost, and only then swings.
+## A click goes to the UI under the pointer, then to a clickable (a signpost, the machine),
+## and only then swings.
 func _click() -> void:
 	if _sweeping:
 		return  # the broom never smashes
 	if get_viewport().gui_get_hovered_control() != null:
 		return
 	var ray := Controls.pointer_ray()
-	for node in get_tree().get_nodes_in_group(&"signposts"):
-		var signpost := node as Signpost
-		if signpost.hit_by_ray(ray[0], ray[1]):
-			signpost.press()
+	# Signposts, the machine: anything in "clickables" with hit_by_ray() and press().
+	for node in get_tree().get_nodes_in_group(&"clickables"):
+		if node.hit_by_ray(ray[0], ray[1]):
+			node.press()
 			return
 	swing()
 

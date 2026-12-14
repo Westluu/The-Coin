@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://features/upgrades/signpost.gd" id="7"]
 [ext_resource type="Script" path="res://features/scrap/conveyor.gd" id="8"]
 [ext_resource type="PackedScene" path="res://art/models/factory-kit/indicator-special-arrow.glb" id="9"]
+[ext_resource type="Script" path="res://features/machine/mint_machine.gd" id="10"]
 
 [node name="Basement" type="Node3D"]
 script = ExtResource("1")
@@ -60,6 +61,11 @@ position = Vector3(-6.4, 0.42, -2.5)
 position = Vector3(-6.4, 0.01, 1.95)
 rotation = Vector3(0, -1.5708, 0)
 scale = Vector3(1.3, 1, 2)
+
+[node name="MintMachine" type="Node3D" parent="."]
+unique_name_in_owner = true
+position = Vector3(-6.4, 0, -3.8)
+script = ExtResource("10")
 
 [node name="Glove" type="Node3D" parent="."]
 unique_name_in_owner = true

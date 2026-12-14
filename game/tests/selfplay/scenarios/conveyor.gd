@@ -23,9 +23,9 @@ func step(_delta: float) -> void:
 			_all_in_at = time
 		return
 	var belt := run.conveyor
-	belt._accept = func(_metal: MetalDef, units: int) -> bool:
+	belt._accept = func(_metal: MetalDef, units: int) -> int:
 		_received += units
-		return true
+		return units
 	var c := belt.mouth.get_center()
 	for i in 5:
 		run.scrap_field.place(Vector3(c.x - 0.6 + i * 0.3, 0, c.y), Catalog.metal(&"tin"), 10)

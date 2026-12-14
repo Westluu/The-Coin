@@ -419,17 +419,34 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
 
 ### 2.3 The mint machine
 
-- [ ] **Depends on:** 2.2.
-- [ ] **Files:** `features/machine/mint_machine.gd`, `data/stats.tres` (machine bases from the art pass's table), `tests/unit/test_mint_machine.gd`, `tests/selfplay/scenarios/mint.gd`.
-- [ ] **The change:** the hopper, batch, melt and stamp of architecture 7.11. Coins are credited with source `&"press"`. A tap on the machine starts a batch early.
-- [ ] **What you see:** the machine fills and, after the melt time, coins go up on the HUD. Its look comes in 2.4.
-- [ ] **Unit:**
+- [x] **Depends on:** 2.2.
+- [x] **Files:** `features/machine/mint_machine.gd`, `data/stats.tres` (machine bases from the art pass's table), `tests/unit/test_mint_machine.gd`, `tests/selfplay/scenarios/mint.gd`.
+- [x] **The change:** the hopper, batch, melt and stamp of architecture 7.11. Coins are credited with source `&"press"`. A tap on the machine starts a batch early.
+- [x] **What you see:** the machine fills and, after the melt time, coins go up on the HUD. Its look comes in 2.4.
+- [x] **Unit:**
   - A mixed batch of 30 tin and 10 copper pays `30 × tin + 10 × copper`, times `COIN_YIELD`.
   - A batch takes the cheapest metal first.
   - `accept` refuses past `HOPPER_CAPACITY`.
   - `start_early` with an empty hopper does nothing.
-- [ ] **Live:** `--selfplay=mint --seed=4` puts 60 tin units in the conveyor's mouth. It passes when `wallet.coins` rises by exactly the expected amount within the belt time plus `MELT_TIME` plus 1 second.
-- [ ] **Perf:** not applicable.
+- [x] **Live:** `--selfplay=mint --seed=4` puts 60 tin units in the conveyor's mouth. It passes when `wallet.coins` rises by exactly the expected amount within the belt time plus `MELT_TIME` plus 1 second.
+- [x] **Perf:** not applicable.
+- **Built Dec 13, 2026.** Evidence:
+  - Unit runner: `62 passed`. Seven machine tests cover:
+    - a mixed batch paying `(30 × tin + 10 × copper) × COIN_YIELD`;
+    - nothing paid before the melt is done;
+    - cheapest metal first;
+    - `accept` stopping at the capacity, including a partial take;
+    - early start with an empty hopper doing nothing;
+    - early start melting a part batch;
+    - stamped coins counted as `press`.
+  - `mint --seed=4` passes at speed 1 and speed 8. The first batch pays exactly 20 coins 9.52 s after the tin is placed (allowed 10.47 s). All 60 coins arrive at 23.57 s (allowed 25.47 s) in 3 batches, with nothing left on the belt or in the machine. Income: `press: 60`.
+  - `run_all.sh 1`: ALL PASS.
+
+  Notes:
+  - Stat bases come from the art pass's table: `MELT_TIME` 7 s, `BATCH_SIZE` 20, `HOPPER_CAPACITY` 40, `COIN_YIELD` 1.
+  - **`accept(metal, units)` returns how many units it took** (the step 2.2 review's warning). The belt keeps the rest of a lot and stalls, so a lot bigger than the hopper empties over several batches. Architecture 7.10 and 7.11 are updated.
+  - Signposts and the machine share a `clickables` group (`hit_by_ray`, `press`). A click on the machine starts a batch early.
+  - The load scenarios count units anywhere in the pipeline as kept: floor, belt, hopper, batch and stamped (`Run.scrap_units_held()`).
 
 ### 2.4 The machine's look and the coin pile (review)
 

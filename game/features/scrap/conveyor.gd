@@ -2,7 +2,7 @@ class_name Conveyor
 extends Node3D
 ## The belt from the yard to the hopper (architecture 7.10). Each tick it takes the scrap
 ## lying in its mouth off the floor as lots, moves the lots along, and offers the front lot
-## to the machine. A refusal stalls the belt; lots queue behind; once the queue reaches the
+## to the machine, which takes what it has room for. What it can't take stalls the belt; lots queue behind; once the queue reaches the
 ## mouth, scrap stays on the floor where you can see it. Nothing is ever lost.
 ## Run forwards `stalled_changed` to Events.conveyor_stalled.
 
@@ -19,7 +19,7 @@ var stalled := false
 var _lots: Array[ScrapLot] = []
 var _progress: Array[float] = []  # metres along the belt, one per lot; front lot first
 var _field: ScrapField
-var _accept: Callable              # (metal: MetalDef, units: int) -> bool
+var _accept: Callable              # (metal: MetalDef, units: int) -> int: how many units it took
 var _length := 0.0
 var _looks: Array[MeshInstance3D] = []
 var _materials: Dictionary[MetalDef, StandardMaterial3D] = {}
@@ -68,12 +68,15 @@ func _offer_front() -> void:
 	if _lots.is_empty() or _progress[0] < _length:
 		_set_stalled(false)
 		return
-	if _accept.call(_lots[0].metal, _lots[0].units):
+	var lot := _lots[0]
+	var taken: int = _accept.call(lot.metal, lot.units)
+	lot.units -= taken
+	if lot.units <= 0:
 		_lots.pop_front()
 		_progress.pop_front()
 		_set_stalled(false)
 	else:
-		_set_stalled(true)
+		_set_stalled(true)  # the machine took part, or none: the rest waits at the end
 
 
 ## Lots move at the belt's speed but never closer than GAP to the lot ahead, so a stalled

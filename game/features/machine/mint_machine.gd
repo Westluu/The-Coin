@@ -1,0 +1,126 @@
+class_name MintMachine
+extends Node3D
+## Melts scrap and stamps coins (architecture 7.11). Owns RunState.machine: the hopper and
+## the batch (metal id -> units) and melt_left. When nothing is melting and the hopper holds
+## BATCH_SIZE units (or a tap asked to start early), up to BATCH_SIZE units move from hopper
+## to batch, cheapest metal first, and melt for MELT_TIME. Then the press stamps them:
+## Σ units × coin value × COIN_YIELD coins, credited at once with source &"press".
+## It keeps running in every flow state. Run forwards its signals to Events.
+
+signal melt_started(batch: Dictionary[StringName, int])
+signal stamped(batch: Dictionary[StringName, int], coins: float)
+
+const CLICK_HEIGHT := 1.6
+const CLICK_RADIUS := 1.2
+
+var _state: RunState.MachineState
+var _stats: Stats
+var _wallet: Wallet
+var _early := false
+
+
+func setup(state: RunState.MachineState, stats: Stats, wallet: Wallet) -> void:
+	_state = state
+	_stats = stats
+	_wallet = wallet
+	add_to_group(&"clickables")
+
+
+func hopper_units() -> int:
+	var sum := 0
+	for id in _state.hopper:
+		sum += _state.hopper[id]
+	return sum
+
+
+func batch_units() -> int:
+	var sum := 0
+	for id in _state.batch:
+		sum += _state.batch[id]
+	return sum
+
+
+func is_melting() -> bool:
+	return not _state.batch.is_empty()
+
+
+## How full the hopper is, 0 to 1, for the gauge.
+func fill() -> float:
+	return clampf(hopper_units() / _stats.value(Stat.Id.HOPPER_CAPACITY), 0.0, 1.0)
+
+
+## The conveyor offers a lot. Takes as many units as the hopper has room for and returns
+## that number; the belt keeps the rest and stalls until there is room.
+func accept(metal: MetalDef, units: int) -> int:
+	var room := int(_stats.value(Stat.Id.HOPPER_CAPACITY)) - hopper_units()
+	var take := clampi(units, 0, maxi(room, 0))
+	if take > 0:
+		_state.hopper[metal.id] = _state.hopper.get(metal.id, 0) + take
+	return take
+
+
+## A tap on the machine: melt what the hopper holds now, without waiting for a full batch.
+## Does nothing if the hopper is empty or a batch is already melting.
+func start_early() -> void:
+	if hopper_units() > 0 and not is_melting():
+		_early = true
+
+
+## Run calls this each game tick.
+func tick(delta: float) -> void:
+	if is_melting():
+		_state.melt_left -= delta
+		if _state.melt_left <= 0.0:
+			_stamp()
+	if not is_melting() and (hopper_units() >= int(_stats.value(Stat.Id.BATCH_SIZE)) or (_early and hopper_units() > 0)):
+		_start_batch()
+	_early = false
+
+
+## The coins a batch is worth: Σ units × coin value × COIN_YIELD.
+func value_of(batch: Dictionary[StringName, int]) -> float:
+	var coins := 0.0
+	for id in batch:
+		coins += batch[id] * Catalog.metal(id).coin_value
+	return coins * _stats.value(Stat.Id.COIN_YIELD)
+
+
+func _start_batch() -> void:
+	var left := int(_stats.value(Stat.Id.BATCH_SIZE))
+	var ids := _state.hopper.keys()
+	ids.sort_custom(func(a: StringName, b: StringName) -> bool:
+		var va := Catalog.metal(a).coin_value
+		var vb := Catalog.metal(b).coin_value
+		return va < vb or (va == vb and String(a) < String(b)))
+	for id: StringName in ids:
+		if left <= 0:
+			break
+		var take := mini(_state.hopper[id], left)
+		_state.batch[id] = take
+		_state.hopper[id] -= take
+		if _state.hopper[id] == 0:
+			_state.hopper.erase(id)
+		left -= take
+	_state.melt_left = _stats.value(Stat.Id.MELT_TIME)
+	melt_started.emit(_state.batch.duplicate())
+
+
+func _stamp() -> void:
+	var batch := _state.batch.duplicate()
+	var coins := value_of(batch)
+	_state.batch.clear()
+	_state.melt_left = 0.0
+	_wallet.add(Price.Currency.COINS, coins, &"press")
+	stamped.emit(batch, coins)
+
+
+## Clicks reach the machine by a ray from the camera, like signposts.
+func hit_by_ray(from: Vector3, dir: Vector3) -> bool:
+	var centre := global_position + Vector3(0, CLICK_HEIGHT, 0)
+	var to := centre - from
+	var along := to.dot(dir)
+	return along > 0.0 and (to - dir * along).length() <= CLICK_RADIUS
+
+
+func press() -> void:
+	start_early()

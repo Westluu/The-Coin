@@ -19,6 +19,7 @@ var scrap_field := ScrapField.new()
 var orders := Orders.new()
 
 @onready var conveyor: Conveyor = %Conveyor
+@onready var machine: MintMachine = %MintMachine
 var fx := Fx.new()
 var hud: Hud = preload("res://ui/hud.tscn").instantiate()
 var signpost_panel: SignpostPanel = preload("res://ui/signpost_panel.tscn").instantiate()
@@ -65,9 +66,11 @@ func setup(location_: LocationDef, state_: RunState, profile_: ProfileState, flo
 	glove.setup(stats)
 	glove.swung.connect(smash.resolve)
 	glove.swept.connect(scrap_field.push)
-	# The mint machine arrives in step 2.3; until then the belt has nowhere to put scrap, so
-	# it fills and stalls, and nothing is lost.
-	conveyor.setup(scrap_field, func(_metal: MetalDef, _units: int) -> bool: return false)
+	machine.setup(state.machine, stats, wallet)
+	machine.melt_started.connect(Events.melt_started.emit)
+	machine.stamped.connect(func(batch: Dictionary[StringName, int], coins: float) -> void:
+		Events.coins_stamped.emit(batch, coins, machine.global_position))
+	conveyor.setup(scrap_field, machine.accept)
 	conveyor.stalled_changed.connect(Events.conveyor_stalled.emit)
 	flow.state_changed.connect(_on_flow_changed)
 
@@ -89,6 +92,12 @@ func _order_rows() -> Array[SignpostPanel.Row]:
 		var text := "%ds" % ceili(wait) if wait > 0.0 else ("Free" if def.price.amount == 0.0 else "$" + Money.format(def.price.amount))
 		rows.append(SignpostPanel.Row.of(def.id, def.title, text, orders.can_order(def), orders.order.bind(def)))
 	return rows
+
+
+## Scrap units anywhere between the floor and the press: on the floor, on the belt, in the
+## hopper and melting. Self-play adds what was stamped to prove nothing is lost.
+func scrap_units_held() -> int:
+	return scrap_field.total_units() + conveyor.units_on_belt() + machine.hopper_units() + machine.batch_units()
 
 
 func rebuild_stats() -> void:
@@ -118,6 +127,7 @@ func _physics_process(delta: float) -> void:
 	yard.tick(delta)
 	scrap_field.tick(delta)
 	conveyor.tick(delta)
+	machine.tick(delta)
 	if flow.state == Flow.State.ARRIVING:
 		_arriving_left -= delta
 		if _arriving_left <= 0.0:

@@ -31,10 +31,10 @@ func before_each() -> void:
 	received = []
 	accepting = true
 	stalls = []
-	belt.setup(field, func(metal: MetalDef, units: int) -> bool:
+	belt.setup(field, func(metal: MetalDef, units: int) -> int:
 		if accepting:
 			received.append([metal.id, units])
-		return accepting)
+		return units if accepting else 0)
 	belt.stalled_changed.connect(func(s: bool) -> void: stalls.append(s))
 	tin = MetalDef.new()
 	tin.id = &"tin"
