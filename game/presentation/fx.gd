@@ -23,6 +23,16 @@ func _ready() -> void:
 	Events.junk_hit.connect(_on_junk_hit)
 	Events.smashed.connect(_on_smashed)
 	Events.scrap_burst.connect(func(_at: Vector3, _m: MetalDef, _u: int) -> void: Sfx.play("clunk", 1.2))
+	Events.bot_woke.connect(func(_k: StringName, _at: Vector3) -> void: Sfx.play("boing", 1.3))
+	Events.bot_warning.connect(func(_k: StringName, _at: Vector3) -> void: Sfx.play("zap", 1.4))
+	Events.bot_attacked.connect(func(_k: StringName, _at: Vector3) -> void: Sfx.play("clang", 0.9))
+	Events.bot_broken.connect(func(_k: StringName, at: Vector3, was_asleep: bool) -> void:
+		_spark(at + Vector3(0, 0.5, 0), 20)
+		Sfx.play("break", 0.8)
+		if was_asleep:
+			Sfx.play("sparkle"))
+	Events.tank_hit.connect(func(_h: int, _m: int) -> void: Sfx.play("crack"))
+	Events.tank_broken.connect(func() -> void: Sfx.play("shatter"))
 	Events.fenced.connect(func(_coins: float, _cash: float) -> void: Sfx.play("collect", 0.7))
 	Events.delivery_landed.connect(func(_o: OrderDef, _at: Vector3) -> void: Sfx.play("thud", 0.8))
 

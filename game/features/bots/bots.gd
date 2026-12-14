@@ -34,7 +34,26 @@ func spawn(def: BotDef, at: Vector3) -> Bot:
 ## Run calls this each game tick.
 func tick(delta: float) -> void:
 	for bot in pieces():
-		bot.tick(delta, _tank)
+		if bot.get_parent() == self:  # a bot cleared earlier this tick is out
+			bot.tick(delta, _tank)
+	_keep_apart()
+
+
+const PERSONAL_SPACE := 0.7  ## bots closer than this push apart, so a delivery doesn't stack into one
+
+
+func _keep_apart() -> void:
+	var all := pieces()
+	for i in all.size():
+		for j in range(i + 1, all.size()):
+			var a := all[i]
+			var b := all[j]
+			var d := Vector3(b.position.x - a.position.x, 0, b.position.z - a.position.z)
+			var gap := d.length()
+			if gap < PERSONAL_SPACE:
+				var push := (d / gap if gap > 0.001 else Vector3.RIGHT) * (PERSONAL_SPACE - gap) * 0.5
+				a.position -= push
+				b.position += push
 
 
 ## Every unbroken bot whose centre is within `radius` of `at` on the floor.
@@ -58,8 +77,11 @@ func awake_count() -> int:
 	return pieces().filter(func(b: Bot) -> bool: return not b.is_asleep()).size()
 
 
+## Takes every bot out at once (out of the tree now, freed at the frame's end), so a bot
+## cleared mid-tick can't attack or be smashed for the rest of the tick.
 func clear() -> void:
 	for child in get_children():
+		remove_child(child)
 		child.queue_free()
 
 

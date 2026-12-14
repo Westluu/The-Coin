@@ -8,6 +8,7 @@ const POP_SPEED := 5.0
 var _labels: Dictionary[Price.Currency, Label] = {}
 var _hearts_now := 0
 var _hearts_most := 0
+var _hearts_pop := 0.0
 var _pop: Dictionary[Price.Currency, float] = {Price.Currency.COINS: 0.0, Price.Currency.CASH: 0.0}
 
 @onready var _coins: Label = %Coins
@@ -55,12 +56,16 @@ func _show(currency: Price.Currency, amount: float) -> void:
 
 
 func _process(delta: float) -> void:
+	_hearts_pop = maxf(_hearts_pop - delta * 3.0, 0.0)
+	_hearts.scale = Vector2.ONE * (1.0 + _hearts_pop * 0.2)
 	for currency: Price.Currency in _labels:
 		_pop[currency] = maxf(_pop[currency] - delta * POP_SPEED, 0.0)
 		_labels[currency].scale = Vector2.ONE * (1.0 + _pop[currency] * 0.25)
 
 
 func _set_hearts(hearts: int, most: int) -> void:
+	if hearts != _hearts_now and _hearts_most > 0:
+		_hearts_pop = 1.0
 	_hearts_now = hearts
 	_hearts_most = most
 	_hearts.queue_redraw()

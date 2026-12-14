@@ -17,7 +17,7 @@ var _hearts_before := 0
 
 func start() -> void:
 	seconds = START + 26.0
-	shot_times = [START + 14.0]
+	shot_times = [START + 14.0, START + 15.2, START + 15.9]  # rolling, winding up, just after the hit
 	Events.bot_warning.connect(func(_k: StringName, _at: Vector3) -> void: _warnings.append(time))
 	Events.tank_hit.connect(func(hearts: int, _most: int) -> void:
 		_hits.append(time)

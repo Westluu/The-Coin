@@ -21,6 +21,7 @@ var was_asleep_when_broken := false
 
 var _model: Node3D
 var _bob := 0.0
+var _warn := StandardMaterial3D.new()
 
 
 func setup(def_: BotDef, sleep_for: float) -> void:
@@ -31,6 +32,11 @@ func setup(def_: BotDef, sleep_for: float) -> void:
 		_model = def.model.instantiate()
 		_model.scale = Vector3.ONE * def.size
 		add_child(_model)
+		_warn.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_warn.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_warn.albedo_color = Color(1, 0.1, 0.1, 0)
+		for mesh in _model.find_children("*", "MeshInstance3D", true, false):
+			(mesh as MeshInstance3D).material_overlay = _warn
 
 
 func is_broken() -> bool:
@@ -112,10 +118,16 @@ func _face(tank: Tank) -> void:
 		look_at(t, Vector3.UP)
 
 
-## Presentation only: a rolling bob while it moves, a lean back while it winds up.
+## Presentation only. Moving: a rolling bob. Winding up (the warning): it leans back, lifts,
+## trembles and flashes red, faster as the hit nears, so every attack can be read in time.
 func _process(delta: float) -> void:
 	if _model == null:
 		return
 	_bob += delta * (12.0 if state == State.MOVING else 0.0)
-	_model.position.y = absf(sin(_bob)) * 0.04
-	_model.rotation.x = -0.25 if state == State.WINDING_UP else 0.0
+	var winding := state == State.WINDING_UP
+	var k := 1.0 - clampf(timer / def.attack.windup, 0.0, 1.0) if winding else 0.0
+	var tremble := sin(Time.get_ticks_msec() * 0.08) * 0.02 * k if winding else 0.0
+	_model.position = Vector3(tremble, absf(sin(_bob)) * 0.04 + 0.12 * k, 0)
+	_model.rotation.x = -0.35 * k if winding else 0.0
+	var flash := 0.5 + 0.5 * sin(Time.get_ticks_msec() * (0.012 + 0.03 * k))
+	_warn.albedo_color.a = (0.25 + 0.45 * flash) * (0.4 + 0.6 * k) if winding and Debug.on(&"flash") else 0.0

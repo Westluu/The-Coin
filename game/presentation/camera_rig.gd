@@ -5,6 +5,7 @@ extends Camera3D
 
 const HIT_SHAKE := 0.3
 const BREAK_SHAKE := 0.55
+const TANK_SHAKE := 0.45
 const DECAY := 2.2         ## trauma lost per second
 const MAX_OFFSET := 0.22   ## at full trauma
 const MAX_ROLL := 0.02     ## radians, at full trauma
@@ -32,6 +33,9 @@ func _ready() -> void:
 	Events.junk_hit.connect(func(_kind: StringName, _at: Vector3, broke: bool) -> void:
 		if broke:
 			add_trauma(BREAK_SHAKE))
+	Events.bot_broken.connect(func(_k: StringName, _at: Vector3, _asleep: bool) -> void: add_trauma(BREAK_SHAKE))
+	Events.tank_hit.connect(func(_h: int, _m: int) -> void: add_trauma(TANK_SHAKE))
+	Events.tank_broken.connect(func() -> void: add_trauma(1.0))
 
 
 func add_trauma(amount: float) -> void:

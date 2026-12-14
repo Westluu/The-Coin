@@ -21,6 +21,9 @@ var _centre := Vector3.ZERO
 var _swim := 0.0
 var _state: RunState.TankState
 var _stats: Stats
+var _shake := 0.0
+var _panic := 0.0
+var _cracks: Node3D
 
 
 func setup(state: RunState.TankState, stats: Stats) -> void:
@@ -78,13 +81,58 @@ func _ready() -> void:
 	_bubbles = BubblesScript.new()
 	_glass_root.add_child(_bubbles)
 	_build_glass(r)
+	_cracks = Node3D.new()
+	_glass_root.add_child(_cracks)
+	was_hit.connect(func(_h: int, _m: int) -> void: _on_hit_look())
+	repaired.connect(func(_h: int, _m: int) -> void:
+		for c in _cracks.get_children():
+			c.queue_free())
 
 
+## Presentation only: Bubbles swims laps, faster in a panic; the glass shakes on a hit; a
+## broken tank leaves Bubbles flopped on the gravel until the repair.
 func _process(delta: float) -> void:
-	_swim += delta * 1.2
+	_panic = maxf(_panic - delta / 2.5, 0.0)
+	_bubbles.panic = _panic
+	_shake = maxf(_shake - delta * 4.0, 0.0)
+	var t := Time.get_ticks_msec()
+	_glass_root.position = _centre + Vector3(sin(t * 0.07), 0, cos(t * 0.09)) * _shake * 0.06
+	if _state != null and is_broken():
+		# Flopped on its side on the gravel, wriggling.
+		_bubbles.position = Vector3(0, -radius * 0.55, 0.1)
+		_bubbles.rotation = Vector3(0, -PI * 0.5, PI * 0.5 + sin(t * 0.02) * 0.25)
+		return
+	_swim += delta * (1.2 + _panic * 3.0)
 	var lap := radius * 0.33
 	_bubbles.position = Vector3(cos(_swim) * lap, sin(_swim * 2.3) * 0.05 + 0.02, sin(_swim) * lap * 0.75)
-	_bubbles.rotation.y = -_swim - PI * 0.5 + sin(_swim * 9.0) * 0.08
+	_bubbles.rotation = Vector3(0, -_swim - PI * 0.5 + sin(_swim * 9.0) * 0.08 * (1.0 + _panic), 0)
+
+
+func _on_hit_look() -> void:
+	if Debug.on(&"shake"):
+		_shake = 1.0
+	_panic = 1.0
+	if Debug.on(&"flash"):
+		_add_crack()
+
+
+## A jagged white line on the glass, on the side facing the camera: an effect, not a model.
+func _add_crack() -> void:
+	var crack := Node3D.new()
+	var dir := Vector3(randf_range(-0.8, 0.8), randf_range(-0.3, 0.6), 1.0).normalized()
+	crack.position = dir * (radius + 0.005)
+	_cracks.add_child(crack)
+	crack.look_at(crack.global_position + dir, Vector3.UP)
+	var at := Vector2.ZERO
+	var angle := randf() * TAU
+	for i in 4:
+		var length := randf_range(0.08, 0.16)
+		var seg := Shapes.part(crack, Shapes.box(length, 0.012, 0.004), Color.WHITE, Vector3.ZERO, 0.4)
+		var step := Vector2.from_angle(angle) * length
+		seg.position = Vector3(at.x + step.x * 0.5, at.y + step.y * 0.5, 0)
+		seg.rotation.z = angle
+		at += step
+		angle += randf_range(-0.9, 0.9)
 
 
 func _build_stand() -> void:

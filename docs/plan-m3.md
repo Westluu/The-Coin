@@ -106,6 +106,12 @@ Not in this milestone:
   - `Bots` ticks inside `Run.tick` after the yard. Game over clears the bots.
   - Events: `bot_woke`, `bot_warning`, `bot_attacked`, `bot_broken(kind, at, was_asleep)`.
   - The bot tests put the tank and bots in the scene tree, because bots read the tank's world position and turn to face it.
+  - **Reviewer agent: ready, with small fixes. These are in the 3.4 commit:**
+    - From the camera you mostly see a bot's back, a plain box. The model now has a grille and a glowing rear lamp.
+    - `Bots.clear` (and `Yard.clear`) only queued frees, so bots cleared mid-tick still attacked. They are now taken out of the tree at once. `game_over` spawns a bot and checks it is cleared.
+    - New tests cover the wake time coming from the run's rng and the recovery between hits.
+    - Bots delivered together stacked into one. `Bots` now pushes bots apart (`PERSONAL_SPACE` 0.7 m).
+    - There is no separate "attacking" state: the strike happens the moment the wind-up ends.
 
 ### 3.3 Bots in orders, smashing bots
 
@@ -134,15 +140,30 @@ Not in this milestone:
 
 ### 3.4 The warning and the juice of danger
 
-- [ ] **Files:** `features/bots/bot.gd` (the look), `presentation/fx.gd`, `features/tank/bubbles.gd` (panic), `ui/hud.gd` (hearts pulse), Sfx.
-- [ ] **The change:**
+- [x] **Files:** `features/bots/bot.gd` (the look), `presentation/fx.gd`, `features/tank/bubbles.gd` (panic), `ui/hud.gd` (hearts pulse), Sfx.
+- [x] **The change:**
   - A bot winding up shows a red warning: a flash, a lift and a sound.
   - The tank shakes and cracks on a hit, and Bubbles panics.
   - The hearts pulse.
   - Every effect is driven by `bot_woke`, `bot_warning`, `bot_attacked`, `bot_broken`, `tank_hit` and `tank_broken`, and can be switched off in the F1 menu.
-- [ ] **What you see:** you can read every attack before it lands.
-- [ ] **Live:** `bot_attack` passes with juice on and with `--juice=off`, with the same hearts lost.
-- [ ] **Perf:** the frame cost while 10 bots wind up stays under the baseline plus 3 ms.
+- [x] **What you see:** you can read every attack before it lands.
+- [x] **Live:** `bot_attack` passes with juice on and with `--juice=off`, with the same hearts lost.
+- [x] **Perf:** the frame cost while 10 bots wind up stays under the baseline plus 3 ms.
+- **Built Dec 13, 2026.** Evidence:
+  - `bot_attack` passes with juice on and with `--juice=off`, with the same 5 hits at the same times.
+  - Screenshots show the bot bright red while it winds up. Afterwards it is rust brown again with its rear lamp in view, the glass is cracked, and the hearts read 2.5.
+  - `bot_load` (30 bots, many winding up) is under the stricter +2 ms budget.
+  - Unit runner: `87 passed`.
+  - `run_all.sh 1`: ALL PASS.
+
+  Notes:
+  - **The warning:** a bot winding up leans back, lifts, trembles and flashes red, faster as the hit nears.
+  - **The tank on a hit:** the glass shakes and gets a crack (an effect, cleared by the repair), and Bubbles panics and swims faster. At game over Bubbles lies flopped on the gravel until the repair.
+  - **Sounds:** wake boing, warning zap, attack clang, break sound plus sparks (a sparkle if it was asleep), tank crack, tank shatter.
+  - **Shake:** on breaks, tank hits and game over.
+  - **Hearts:** they pulse when they change.
+  - **Switches:** everything follows `Debug`'s flash, shake and sound switches.
+  - **Still owed:** the tank and Bubbles are built from shapes in code, carried over from the skeleton. That breaks the models-as-assets rule, and the next commit rebuilds them in Blender.
 
 ### 3.5 Bot parts: a second kind
 

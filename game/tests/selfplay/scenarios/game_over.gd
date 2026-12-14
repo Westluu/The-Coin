@@ -49,6 +49,7 @@ func step(_delta: float) -> void:
 		var tin := Catalog.metal(&"tin")
 		run.wallet.add(Price.Currency.COINS, 80.0, &"setup")
 		run.yard.spawn(Catalog.junk(&"old_cog"), Vector3(2, 0, 2))
+		run.bots.spawn(Catalog.bot(&"rusted_bot"), Vector3(-3, 0, 3))
 		run.scrap_field.place(Vector3(0, 0, 3), tin, 12)
 		var c := run.conveyor.mouth.get_center()
 		run.scrap_field.place(Vector3(c.x, 0, c.y), tin, 6)  # rides the belt
@@ -80,8 +81,8 @@ func check() -> Array[String]:
 		out.append("the heap's cooldown wasn't kept: %.2f then %.2f" % [_cooldown, cooldown])
 	if run.machine.hopper_units() != _hopper:
 		out.append("hopper changed: %d -> %d" % [_hopper, run.machine.hopper_units()])
-	if run.yard.count() + run.scrap_field.total_units() + run.conveyor.lot_count() > 0:
-		out.append("yard not cleared: %d junk, %d scrap units, %d lots" % [run.yard.count(), run.scrap_field.total_units(), run.conveyor.lot_count()])
+	if run.yard.count() + run.bots.pieces().size() + run.scrap_field.total_units() + run.conveyor.lot_count() > 0:
+		out.append("yard not cleared: %d junk, %d bots, %d scrap units, %d lots" % [run.yard.count(), run.bots.pieces().size(), run.scrap_field.total_units(), run.conveyor.lot_count()])
 	if run.tank.hearts() != run.tank.most():
 		out.append("tank at %d of %d" % [run.tank.hearts(), run.tank.most()])
 	if run.hud.hearts_shown() != run.tank.most():

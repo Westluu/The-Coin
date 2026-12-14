@@ -85,6 +85,12 @@ def main():
     parts.append(cylinder(dark, 0.15, 0.08, (-0.08, 0.26, 0.5), rot=(math.pi / 2, 0, 0), verts=16))
     parts.append(cylinder(eye, 0.12, 0.09, (-0.08, 0.27, 0.5), rot=(math.pi / 2, 0, 0), verts=16))
     parts.append(cylinder(pupil, 0.05, 0.1, (-0.08, 0.28, 0.5), rot=(math.pi / 2, 0, 0), verts=12))
+    # The back, which the camera sees most as bots roll at the tank: a grille and a
+    # glowing lamp, so the back reads as a robot too.
+    for k in range(3):
+        parts.append(box(dark, (0.34, 0.02, 0.03), (0.0, -0.245, 0.30 + k * 0.07)))
+    parts.append(cylinder(dark, 0.09, 0.05, (0.0, -0.25, 0.6), rot=(math.pi / 2, 0, 0), verts=14))
+    parts.append(cylinder(eye, 0.07, 0.06, (0.0, -0.26, 0.6), rot=(math.pi / 2, 0, 0), verts=14))
     # Antenna.
     parts.append(cylinder(metal, 0.015, 0.22, (0.16, -0.05, 0.86)))
     parts.append(ball(dark, 0.045, (0.16, -0.05, 0.98)))

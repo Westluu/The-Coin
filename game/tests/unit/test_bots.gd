@@ -90,3 +90,37 @@ func test_a_sleeping_bot_pays_its_bonus() -> void:
 	_run(1.0)
 	awake.hit(2)
 	expect(awake.scrap_units() == def.scrap_units, "awake: %d" % awake.scrap_units())
+
+
+func test_wake_time_comes_from_the_run_rng() -> void:
+	var timers: Array[float] = []
+	for k in 2:
+		var r := RandomNumberGenerator.new()
+		r.seed = 11
+		var b2 := Bots.new()
+		b2.setup(r, tank)
+		timers.append(b2.spawn(def, Vector3(5, 0, 0)).timer)
+		b2.free()
+	expect(timers[0] == timers[1], "the same seed rolls the same wake time: %s" % [timers])
+
+
+func test_it_recovers_between_hits() -> void:
+	var bot := bots.spawn(def, Vector3(1.6, 0, 0))
+	bot.timer = 0.0
+	var hit_at: Array[float] = []
+	var t := [0.0]
+	tank.was_hit.connect(func(_h: int, _m: int) -> void: hit_at.append(t[0]))
+	for i in int(8 * 60):
+		bots.tick(1.0 / 60.0)
+		t[0] += 1.0 / 60.0
+	expect(hit_at.size() >= 2, "two hits: %d" % hit_at.size())
+	if hit_at.size() >= 2:
+		var between := hit_at[1] - hit_at[0]
+		expect(between >= def.attack.windup + def.attack.recover - 0.05, "hits %.2f s apart, at least wind-up + recover" % between)
+
+
+func test_bots_delivered_together_push_apart() -> void:
+	var a := bots.spawn(def, Vector3(4, 0, 0))
+	var b := bots.spawn(def, Vector3(4, 0, 0))
+	_run(0.5)
+	expect(a.position.distance_to(b.position) >= Bots.PERSONAL_SPACE - 0.05, "%.2f apart" % a.position.distance_to(b.position))
