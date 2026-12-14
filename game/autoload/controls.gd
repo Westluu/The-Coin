@@ -22,7 +22,12 @@ var pointer := Vector2.ZERO             ## Screen position of the mouse or finge
 ## Scripted runs (tests) steer here instead of the mouse. INF = off.
 var scripted_aim := Vector3.INF
 
+## The device id self-play's mouse events carry. In a self-play run the mouse bindings and
+## the pointer listen only to it, so a person moving the real mouse can't press or aim.
+const SELFPLAY_DEVICE := 77
+
 var _smash_waiting := false  # pressed, not yet taken: survives the frozen ticks of a hit-stop
+var _selfplay := Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.begins_with("--selfplay"))
 
 
 func _ready() -> void:
@@ -36,6 +41,8 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _selfplay and event is InputEventMouse and event.device != SELFPLAY_DEVICE:
+		return
 	if event is InputEventMouseMotion or event is InputEventMouseButton:
 		pointer = event.position
 	elif event is InputEventScreenDrag or event is InputEventScreenTouch:
@@ -97,6 +104,8 @@ func _action(action: StringName, events: Array[InputEvent]) -> void:
 func _mouse(button: MouseButton) -> InputEventMouseButton:
 	var e := InputEventMouseButton.new()
 	e.button_index = button
+	if _selfplay:
+		e.device = SELFPLAY_DEVICE  # only self-play's own clicks match
 	return e
 
 

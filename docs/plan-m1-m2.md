@@ -501,6 +501,10 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
   - `FENCE_RATE` is 0.5 (a fence pays half face value). This is a tuning number for the pacing report in 2.6.
   - The counter is Kenney's survival-kit workbench, scaled to counter size, with a sign showing the rate. It joins the `clickables` group.
   - `cash_out` moves money only through the wallet: spend coins, add cash, both with source `fence`.
+  - The step's first commit went in while `run_all` was failing, which is a slip. The next commit fixes it:
+    - A real person's mouse leaked into self-play. In `order` the pointer read (64, −7) and (208, 158), positions the scenario never sent, even with `mouse_passthrough`. In a self-play run, the mouse bindings and the pointer now listen only to the scenario's device id (`Controls.SELFPLAY_DEVICE`), so a real mouse can't press or aim.
+    - `swing`'s fourth aim point lay behind the new fence, which correctly took the click. The aim point moved to open floor.
+    - That run's heavy frame costs (46 to 300 ms) came from load on the Mac and went away on the rerun.
 
 ### 2.6 The auto-player and the full loop (playtest)
 

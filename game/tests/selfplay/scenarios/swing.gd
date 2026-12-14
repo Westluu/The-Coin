@@ -4,7 +4,7 @@ extends SelfPlayScenario
 ## five calls to Smash.resolve, each at its aim point.
 
 const AIMS: Array[Vector3] = [
-	Vector3(-3, 0, 1), Vector3(2, 0, -2), Vector3(4, 0, 3), Vector3(-1, 0, -4), Vector3(0, 0, 2),
+	Vector3(-3, 0, 1), Vector3(2, 0, -2), Vector3(4, 0, 3), Vector3(-2, 0, 4), Vector3(0, 0, 2),  # open floor, clear of clickables
 ]
 const FIRST_PRESS := 2.0   ## After the arrival
 const APART := 0.5         ## A swing takes 0.23 s

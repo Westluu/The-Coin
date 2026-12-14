@@ -104,6 +104,7 @@ func _button_centre(run: Run) -> Vector2:
 
 func _mouse_move(at: Vector2) -> void:
 	var e := InputEventMouseMotion.new()
+	e.device = Controls.SELFPLAY_DEVICE
 	e.position = at
 	e.global_position = at
 	Input.parse_input_event(e)
@@ -111,6 +112,7 @@ func _mouse_move(at: Vector2) -> void:
 
 func _mouse_button(down: bool, at: Vector2) -> void:
 	var e := InputEventMouseButton.new()
+	e.device = Controls.SELFPLAY_DEVICE
 	e.button_index = MOUSE_BUTTON_LEFT
 	e.pressed = down
 	e.position = at
