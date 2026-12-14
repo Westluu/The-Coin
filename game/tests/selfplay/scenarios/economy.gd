@@ -10,6 +10,8 @@ var _ordered_after_cheat := false
 var _hud_matched := false
 var _hud_text := ""
 var _done := false
+var _hud_at_start := ""
+var _cash_at_start := 0.0
 
 
 func start() -> void:
@@ -22,6 +24,8 @@ func step(_delta: float) -> void:
 	if run == null or time < START or _done:
 		return
 	_done = true
+	_hud_at_start = run.hud.label_text(Price.Currency.CASH)
+	_cash_at_start = run.wallet.amount(Price.Currency.CASH)
 	var used := Catalog.order(&"used_junk")
 	run.wallet.spend(Price.of(Price.Currency.CASH, run.wallet.amount(Price.Currency.CASH)), &"setup")
 	_refused_when_broke = not run.orders.order(used) and run.yard.count() == 0
@@ -38,8 +42,10 @@ func check() -> Array[String]:
 		out.append("used junk was not refused with 0 cash")
 	if not _ordered_after_cheat:
 		out.append("used junk was refused after the cheat added 100 cash")
-	if _hud_text != Hud.text_for(Price.Currency.CASH, cash):
-		out.append("HUD shows %s, wallet holds %s" % [_hud_text, Hud.text_for(Price.Currency.CASH, cash)])
+	if _hud_text != "$" + Money.format(cash):
+		out.append("HUD shows %s, wallet holds $%s" % [_hud_text, Money.format(cash)])
+	if _hud_at_start != "$" + Money.format(_cash_at_start):
+		out.append("before any money moved the HUD showed %s, the wallet held $%s" % [_hud_at_start, Money.format(_cash_at_start)])
 	if SelfPlay.income.get(&"cheat", 0.0) != 100.0:
 		out.append("income by source has cheat: %s, expected 100" % SelfPlay.income.get(&"cheat", 0.0))
 	return out

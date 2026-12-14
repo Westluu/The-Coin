@@ -327,6 +327,18 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
 
 **Milestone 1 done when:** every step above passes, and `--selfplay=smash`, `order` and `economy` pass together in one run of `tests/selfplay/run_all.sh`.
 
+**Milestone 1 done Dec 13, 2026.**
+- `run_all.sh 1` prints `ALL PASS` with exit 0.
+- A reviewer agent found the milestone complete: every check passed, and its mutations of the HUD, the cheat source and the cheat path each failed the economy scenario.
+- Its follow-ups are fixed:
+  - economy checks the HUD against `Money.format`, not the HUD's own formatter;
+  - it checks the HUD's starting value, which caught a missing `hud.setup`;
+  - `run_all.sh` needs `SELFPLAY PASS` and exit 0.
+- Still open, and not blocking:
+  - cracks (1.9);
+  - the validator prints compile errors for scripts that need autoloads in `-s` mode;
+  - economy burns the starting cash rather than starting from a built `RunState`.
+
 ---
 
 ## Milestone 2: the mint loop

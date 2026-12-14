@@ -7,13 +7,14 @@ failed=0
 for scenario in boot swing smash order economy scrap_load; do
 	for try in 1 2 3; do
 		out=$(godot --always-on-top --path . -- --selfplay="$scenario" --seed="$seed" 2>&1)
+		code=$?
 		echo "$out" | grep -q "was the window hidden" || break
 		echo "[$scenario] window hidden, retrying"
 	done
 	line=$(echo "$out" | grep "SELFPLAY")
 	echo "[$scenario] $line"
 	echo "$out" | grep "^  - "
-	case "$line" in *PASS*) ;; *) failed=1 ;; esac
+	case "$line" in "SELFPLAY PASS"*) [ $code -eq 0 ] || failed=1 ;; *) failed=1 ;; esac
 done
 same=$(tests/selfplay/same_result.sh "$seed")
 echo "[same_result] $(echo "$same" | tail -1)"

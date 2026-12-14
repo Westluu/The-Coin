@@ -349,7 +349,7 @@ All money. The skeleton's `Economy`, moved into the run.
 
 - **Owns:** `RunState.wallet`: `coins` and `cash`.
 - **Reads:** nothing.
-- **Interface:** `can_afford(price: Price) -> bool`. `spend(price: Price) -> bool`. `add(currency, amount, source: StringName)`. `lose_coin_pile()`. Signal `changed(currency, amount)`.
+- **Interface:** `can_afford(price: Price) -> bool`. `spend(price: Price) -> bool`. `add(currency, amount, source: StringName)`. `lose_coin_pile()`. Signal `changed(currency, amount, delta, source)`, which `Run` forwards to `Events.money_changed`.
 - **Events:** `money_changed(currency, amount, delta, source)`.
 - **Notes:** a `Price` is a currency and an amount, so a price in coins can never be paid in cash by mistake. `source` names who paid or earned (`&"press"`, `&"fence"`, `&"upgrade"`). Self-play and the pacing report count income by source.
 

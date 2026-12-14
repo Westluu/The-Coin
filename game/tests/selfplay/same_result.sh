@@ -15,7 +15,7 @@ for args in "" "--juice=off" "--speed=8"; do
 		echo "[$args] window hidden, retrying"
 	done
 	echo "[$args] $line"
-	case "$line" in *PASS*) ;; *) echo "FAIL: run did not pass"; exit 1 ;; esac
+	case "$line" in "SELFPLAY PASS"*) ;; *) echo "FAIL: run did not pass"; exit 1 ;; esac
 	states="$states $(echo "$line" | sed -E 's/.*scrap state (-?[0-9]+).*/\1/')"
 done
 if [ "$(echo $states | tr ' ' '\n' | sort -u | wc -l)" -ne 1 ]; then
