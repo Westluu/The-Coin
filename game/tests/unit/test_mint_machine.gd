@@ -89,3 +89,24 @@ func test_stamped_coins_count_as_press_income() -> void:
 	machine.accept(tin, 40)
 	_run(2.1)
 	expect(sources == [&"press"], "credited as press: %s" % [sources])
+
+
+func test_hopper_holds_at_least_one_batch() -> void:
+	var stats := Stats.new()
+	var base: Dictionary[Stat.Id, float] = {
+		Stat.Id.MELT_TIME: 2.0, Stat.Id.BATCH_SIZE: 50.0, Stat.Id.HOPPER_CAPACITY: 30.0, Stat.Id.COIN_YIELD: 1.0,
+	}
+	stats.rebuild(base, {}, [], [])
+	machine.setup(state.machine, stats, wallet)
+	expect(machine.accept(tin, 60) == 50, "a 30 hopper still takes a 50 batch: took less")
+	_run(1.0 / 60.0)
+	expect(machine.is_melting(), "and the batch starts by itself")
+
+
+func test_a_tap_starts_only_one_early_batch() -> void:
+	machine.accept(tin, 5)
+	machine.start_early()
+	_run(2.1)  # the 5 melt and stamp
+	machine.accept(tin, 5)
+	_run(0.5)
+	expect(not machine.is_melting(), "the next 5 wait for a full batch: the tap was used up")

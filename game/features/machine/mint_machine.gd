@@ -44,15 +44,21 @@ func is_melting() -> bool:
 	return not _state.batch.is_empty()
 
 
+## What the hopper holds: HOPPER_CAPACITY, but never less than one batch, or a batch
+## upgrade past the hopper would leave it unable to fill and the belt stalled for good.
+func capacity() -> int:
+	return maxi(int(_stats.value(Stat.Id.HOPPER_CAPACITY)), int(_stats.value(Stat.Id.BATCH_SIZE)))
+
+
 ## How full the hopper is, 0 to 1, for the gauge.
 func fill() -> float:
-	return clampf(hopper_units() / _stats.value(Stat.Id.HOPPER_CAPACITY), 0.0, 1.0)
+	return clampf(float(hopper_units()) / capacity(), 0.0, 1.0)
 
 
 ## The conveyor offers a lot. Takes as many units as the hopper has room for and returns
 ## that number; the belt keeps the rest and stalls until there is room.
 func accept(metal: MetalDef, units: int) -> int:
-	var room := int(_stats.value(Stat.Id.HOPPER_CAPACITY)) - hopper_units()
+	var room := capacity() - hopper_units()
 	var take := clampi(units, 0, maxi(room, 0))
 	if take > 0:
 		_state.hopper[metal.id] = _state.hopper.get(metal.id, 0) + take

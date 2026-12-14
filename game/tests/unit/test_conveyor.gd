@@ -116,3 +116,15 @@ func test_one_free_spot_takes_one_metal_and_leaves_the_rest() -> void:
 	_run(1.0)
 	expect(belt.lot_count() == belt.capacity(), "the belt is full")
 	expect(field.units_of(tin) == 9 and field.units_of(copper) == 0, "copper went on, the tin stayed on the floor: tin %d, copper %d" % [field.units_of(tin), field.units_of(copper)])
+
+
+func test_machine_taking_part_of_a_lot_keeps_the_rest_on_the_belt() -> void:
+	var taken: Array[int] = []
+	belt._accept = func(_metal: MetalDef, units: int) -> int:
+		var take := mini(units, 4)
+		taken.append(take)
+		return take
+	_drop(tin, 10, 0.7)
+	_run(4.0)
+	expect(taken.slice(0, 3) == [4, 4, 2], "4, 4, then the last 2: %s" % [taken])
+	expect(belt.lot_count() == 0 and belt.units_on_belt() == 0, "the lot is gone once all of it is taken")

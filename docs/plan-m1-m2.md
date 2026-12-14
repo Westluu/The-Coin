@@ -447,6 +447,10 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
   - **`accept(metal, units)` returns how many units it took** (the step 2.2 review's warning). The belt keeps the rest of a lot and stalls, so a lot bigger than the hopper empties over several batches. Architecture 7.10 and 7.11 are updated.
   - Signposts and the machine share a `clickables` group (`hit_by_ray`, `press`). A click on the machine starts a batch early.
   - The load scenarios count units anywhere in the pipeline as kept: floor, belt, hopper, batch and stamped (`Run.scrap_units_held()`).
+  - **Reviewer agent: ready.** Its follow-ups are done:
+    - The hopper holds at least one batch (`capacity() = max(HOPPER_CAPACITY, BATCH_SIZE)`), so a batch upgrade past the hopper can't stall the belt. That is reachable once upgrades exist.
+    - New tests cover a tap that is used up after one early batch (the sticky-tap mutant now fails), and the belt keeping the rest of a lot the machine takes part of.
+    - The mint summary prints "never" in place of a negative time.
 
 ### 2.4 The machine's look and the coin pile (review)
 

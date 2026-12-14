@@ -67,5 +67,7 @@ func check() -> Array[String]:
 
 func summary() -> String:
 	var run := (world as Game).run
-	return "first batch %s coins at +%.2f s (allowed %.2f); %d batches; all %s coins at +%.2f s (allowed %.2f)" % [
-		_first_coins, _first_at - _placed_at, _first_by, _batches, run.state.wallet.coins, _all_at - _placed_at, _all_by]
+	var first := "+%.2f s" % (_first_at - _placed_at) if _first_at >= 0.0 else "never"
+	var all := "+%.2f s" % (_all_at - _placed_at) if _all_at >= 0.0 else "never"
+	return "first batch %s coins at %s (allowed %.2f); %d batches; all %s coins at %s (allowed %.2f)" % [
+		_first_coins, first, _first_by, _batches, run.state.wallet.coins, all, _all_by]
