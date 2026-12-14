@@ -461,12 +461,12 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
   - Pooled coin pickups fly to the coin pile, in each metal's look.
   - The pile grows with `wallet.coins`.
   - Self-play reports the most pickups in use at once.
-- [ ] **What you see:** the press stamps a batch and coins fly onto a growing pile.
+- [x] **What you see:** the press stamps a batch and coins fly onto a growing pile.
 - [x] **Unit:** `Pool` reuses nodes and never makes more than its size.
 - [x] **Live:** `--selfplay=mint --shots=/tmp/m2` passes as in 2.3. The most pickups in use is at most the pool's size.
 - [x] **Perf:** the frame time while a batch of 500 units is stamped stays under the baseline plus 3 ms at the 95th percentile.
-- [ ] **Review:** the machine reads as working from the camera. The ding is satisfying.
-- **Built Dec 13, 2026, waiting for review.** Evidence:
+- [x] **Review:** the machine reads as working from the camera. The ding is satisfying.
+- **Done Dec 13, 2026. Approved; the camera framing stays as it is for now.** Evidence:
   - Unit runner: `72 passed`. Three pool tests check that it reuses nodes, never makes more than its size, and reports a double give as an error that changes nothing.
   - `mint --seed=4 --shots=/tmp/m2` passes as in 2.3, with at most 20 of 200 pickups in use.
   - **Perf (`mint_load`):** a 500-unit batch stamped at once (900 coins) launches 60 pickups. Frame cost p95 is 2.20 ms (limit 4.43 ms).
@@ -487,12 +487,20 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
 
 ### 2.5 The fence
 
-- [ ] **Depends on:** 2.3 and 1.10.
-- [ ] **Files:** `features/machine/fence.gd`, `locations/basement/basement.tscn` (the fence placed), `data/stats.tres` (`FENCE_RATE`), `tests/selfplay/scenarios/fence.gd`.
-- [ ] **The change:** clicking the fence turns all coins into `coins × FENCE_RATE` cash (architecture 7.12).
-- [ ] **What you see:** coins go to 0, and cash goes up.
-- [ ] **Live:** `--selfplay=fence` starts with 100 coins and clicks the fence. It passes when coins are 0 and cash is `100 × FENCE_RATE`, with source `&"fence"`.
-- [ ] **Perf:** not applicable.
+- [x] **Depends on:** 2.3 and 1.10.
+- [x] **Files:** `features/machine/fence.gd`, `locations/basement/basement.tscn` (the fence placed), `data/stats.tres` (`FENCE_RATE`), `tests/selfplay/scenarios/fence.gd`.
+- [x] **The change:** clicking the fence turns all coins into `coins × FENCE_RATE` cash (architecture 7.12).
+- [x] **What you see:** coins go to 0, and cash goes up.
+- [x] **Live:** `--selfplay=fence` starts with 100 coins and clicks the fence. It passes when coins are 0 and cash is `100 × FENCE_RATE`, with source `&"fence"`.
+- [x] **Perf:** not applicable.
+- **Built Dec 13, 2026.** Evidence:
+  - `fence` passes at speed 1 and speed 8. With 100 coins (a cheat), one real mouse click on the fence leaves 0 coins and cash +50, and income lists `fence: 50`.
+  - `run_all.sh 1`: ALL PASS.
+
+  Notes:
+  - `FENCE_RATE` is 0.5 (a fence pays half face value). This is a tuning number for the pacing report in 2.6.
+  - The counter is Kenney's survival-kit workbench, scaled to counter size, with a sign showing the rate. It joins the `clickables` group.
+  - `cash_out` moves money only through the wallet: spend coins, add cash, both with source `fence`.
 
 ### 2.6 The auto-player and the full loop (playtest)
 

@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://art/models/factory-kit/indicator-special-arrow.glb" id="9"]
 [ext_resource type="PackedScene" path="res://features/machine/mint_machine.tscn" id="10"]
 [ext_resource type="Script" path="res://presentation/coin_pile.gd" id="11"]
+[ext_resource type="Script" path="res://features/machine/fence.gd" id="12"]
 
 [node name="Basement" type="Node3D"]
 script = ExtResource("1")
@@ -71,6 +72,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.4, 0, -3.8)
 unique_name_in_owner = true
 position = Vector3(-4.5, 0, -2.4)
 script = ExtResource("11")
+
+[node name="Fence" type="Node3D" parent="."]
+unique_name_in_owner = true
+position = Vector3(-1.8, 0, -3.4)
+script = ExtResource("12")
 
 [node name="Glove" type="Node3D" parent="."]
 unique_name_in_owner = true

@@ -23,6 +23,7 @@ func _ready() -> void:
 	Events.junk_hit.connect(_on_junk_hit)
 	Events.smashed.connect(_on_smashed)
 	Events.scrap_burst.connect(func(_at: Vector3, _m: MetalDef, _u: int) -> void: Sfx.play("clunk", 1.2))
+	Events.fenced.connect(func(_coins: float, _cash: float) -> void: Sfx.play("collect", 0.7))
 	Events.delivery_landed.connect(func(_o: OrderDef, _at: Vector3) -> void: Sfx.play("thud", 0.8))
 
 
