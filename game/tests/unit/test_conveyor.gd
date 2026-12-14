@@ -1,0 +1,91 @@
+extends UnitTest
+## The conveyor: lots arrive in order, a refusing machine stalls the belt without losing
+## anything, and a full belt leaves scrap on the floor.
+
+const BeltScene := preload("res://features/scrap/conveyor.gd")
+
+var field: ScrapField
+var belt: Conveyor
+var tin: MetalDef
+var copper: MetalDef
+var received: Array = []
+var accepting := true
+var stalls: Array[bool] = []
+
+
+func before_each() -> void:
+	after_all()
+	field = ScrapField.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	field.setup(rng)
+	belt = Conveyor.new()
+	for marker: Array in [["BeltStart", Vector3(0, 0.4, 0)], ["BeltEnd", Vector3(0, 0.4, -3.0)]]:
+		var m := Marker3D.new()
+		m.name = marker[0]
+		m.position = marker[1]
+		belt.add_child(m)
+	belt.mouth = Rect2(-1, 0, 2, 1.5)
+	belt._start = belt.get_node("BeltStart")
+	belt._end = belt.get_node("BeltEnd")
+	received = []
+	accepting = true
+	stalls = []
+	belt.setup(field, func(metal: MetalDef, units: int) -> bool:
+		if accepting:
+			received.append([metal.id, units])
+		return accepting)
+	belt.stalled_changed.connect(func(s: bool) -> void: stalls.append(s))
+	tin = MetalDef.new()
+	tin.id = &"tin"
+	copper = MetalDef.new()
+	copper.id = &"copper"
+
+
+func after_all() -> void:
+	for n: Node in [field, belt]:
+		if is_instance_valid(n):
+			n.free()
+
+
+func _run(seconds: float) -> void:
+	for i in int(seconds * 60):
+		field.tick(1.0 / 60.0)
+		belt.tick(1.0 / 60.0)
+
+
+func _drop(metal: MetalDef, units: int, z: float) -> void:
+	field.place(Vector3(0, 0, z), metal, units)
+
+
+func test_lots_arrive_in_the_order_they_entered() -> void:
+	_drop(tin, 10, 0.7)
+	_run(0.5)
+	_drop(copper, 20, 0.7)
+	_run(4.0)
+	expect(received == [[&"tin", 10], [&"copper", 20]], "tin then copper: %s" % [received])
+	expect(belt.lot_count() == 0, "belt empty")
+
+
+func test_refusing_machine_stalls_and_keeps_everything() -> void:
+	accepting = false
+	_drop(tin, 10, 0.7)
+	_run(4.0)
+	expect(belt.stalled, "stalled")
+	expect(stalls == [true], "conveyor_stalled(true) sent once: %s" % [stalls])
+	expect(belt.units_on_belt() == 10, "the lot is still on the belt: %d" % belt.units_on_belt())
+	accepting = true
+	_run(0.2)
+	expect(received == [[&"tin", 10]], "delivered once the machine accepts: %s" % [received])
+	expect(stalls == [true, false], "and unstalled once: %s" % [stalls])
+
+
+func test_full_belt_leaves_scrap_on_the_floor() -> void:
+	accepting = false
+	for i in belt.capacity() + 3:
+		_drop(tin, 5, 0.7)
+		_run(0.5)
+	expect(belt.lot_count() <= belt.capacity(), "no more lots than fit: %d" % belt.lot_count())
+	expect(field.total_units() + belt.units_on_belt() == 5 * (belt.capacity() + 3),
+		"nothing lost: %d on the floor, %d on the belt" % [field.total_units(), belt.units_on_belt()])
+	expect(field.total_units() > 0, "some scrap still on the floor")

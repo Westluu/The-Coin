@@ -381,16 +381,31 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
 
 ### 2.2 The conveyor
 
-- [ ] **Depends on:** 2.1.
-- [ ] **Files:** `features/scrap/conveyor.gd`, `locations/basement/basement.tscn` (the conveyor placed, with its mouth), `tests/unit/test_conveyor.gd`, `tests/selfplay/scenarios/conveyor.gd`.
-- [ ] **The change:**
+- [x] **Depends on:** 2.1.
+- [x] **Files:** `features/scrap/conveyor.gd`, `locations/basement/basement.tscn` (the conveyor placed, with its mouth), `tests/unit/test_conveyor.gd`, `tests/selfplay/scenarios/conveyor.gd`.
+- [x] **The change:**
   - Each tick, `take_in(mouth)` takes scrap from the field.
   - Lots move along the belt, and at the end `machine.accept()` is called.
   - When `accept` refuses, the belt stalls. When the belt is full, scrap stays on the floor.
-- [ ] **What you see:** scrap swept into the mouth rides the belt.
-- [ ] **Unit:** with a stub machine that refuses, the belt stalls, its lots stay put and `conveyor_stalled(true)` is sent once. With a stub that accepts, lots arrive in the order they entered.
-- [ ] **Live:** `--selfplay=conveyor` puts 50 units in the mouth. It passes when the stub machine receives 50 units within the belt's length divided by its speed, plus 1 second.
-- [ ] **Perf:** not applicable. The belt holds a fixed number of lots.
+- [x] **What you see:** scrap swept into the mouth rides the belt.
+- [x] **Unit:** with a stub machine that refuses, the belt stalls, its lots stay put and `conveyor_stalled(true)` is sent once. With a stub that accepts, lots arrive in the order they entered.
+- [x] **Live:** `--selfplay=conveyor` puts 50 units in the mouth. It passes when the stub machine receives 50 units within the belt's length divided by its speed, plus 1 second.
+- [x] **Perf:** not applicable. The belt holds a fixed number of lots.
+- **Built Dec 13, 2026.** Evidence:
+  - Unit runner: `51 passed`. Three conveyor tests:
+    - lots arrive in the order they entered;
+    - a refusing machine stalls the belt, keeps the lot, and sends `conveyor_stalled` true then false once each;
+    - a full belt leaves scrap on the floor with nothing lost.
+  - `conveyor` passes at speed 1 and speed 8. 50 of 50 units reach the stand-in machine 2.52 s after they are placed (allowed 3.47 s).
+  - `run_all.sh 1`: ALL PASS.
+
+  Notes:
+  - `ScrapField.take_in(zone, max_lots)` returns one `ScrapLot` per metal and removes the rows. Compaction rebuilds the buffers in bulk.
+  - `ScrapField.place()` lays one settled piece, for tests and scenarios.
+  - The belt runs at 1.5 m/s with a 0.45 m gap between lots, 3.7 m long, so it holds 9 lots.
+  - The mouth is marked on the floor with Kenney's `indicator-special-arrow`, pointing up the belt.
+  - Until the machine exists, `Run` gives the belt a stand-in that refuses. A full belt stalls, and nothing is lost.
+  - Scenarios that scatter scrap now count units on the belt as kept, and `sweep` bursts away from the mouth.
 
 ### 2.3 The mint machine
 

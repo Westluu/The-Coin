@@ -85,6 +85,11 @@ func burst(at: Vector3, metal: MetalDef, units: int) -> void:
 	burst_out.emit(at, metal, units_sent)
 
 
+## Lays one settled piece of `units` at `at` on the floor: for tests, scenarios and cheats.
+func place(at: Vector3, metal: MetalDef, units: int) -> void:
+	_add(Vector3(at.x, 0, at.z), Vector3.ZERO, _metal_index(metal), units)
+
+
 func total_units() -> int:
 	var sum := 0
 	for u in _units:
@@ -238,6 +243,63 @@ func push(from: Vector3, to: Vector3, dir: Vector3, width: float) -> void:
 	last_push_usec = Time.get_ticks_usec() - started
 
 
+## Removes the pieces lying in `zone` (x and z on the floor) and returns their units as one
+## lot per metal, for at most `max_lots` metals, in the order they were first seen. Pieces
+## in the air, and of metals past `max_lots`, stay where they are.
+func take_in(zone: Rect2, max_lots := 1000) -> Array[ScrapLot]:
+	var by_metal: Dictionary[int, int] = {}
+	var keep := PackedByteArray()
+	keep.resize(_pos.size())
+	keep.fill(1)
+	for i in _pos.size():
+		var p := _pos[i]
+		if p.y < 0.3 and zone.has_point(Vector2(p.x, p.z)):
+			if not by_metal.has(_metal[i]) and by_metal.size() >= max_lots:
+				continue
+			by_metal[_metal[i]] = by_metal.get(_metal[i], 0) + _units[i]
+			keep[i] = 0
+	var lots: Array[ScrapLot] = []
+	if by_metal.is_empty():
+		return lots
+	for m: int in by_metal:
+		lots.append(ScrapLot.of(_metals[m], by_metal[m]))
+	_keep_rows(keep)
+	return lots
+
+
+## Drops the rows whose flag is 0 and rebuilds what depends on row numbers.
+func _keep_rows(keep: PackedByteArray) -> void:
+	var pos := PackedVector3Array()
+	var vel := PackedVector3Array()
+	var units := PackedInt32Array()
+	var metal := PackedInt32Array()
+	var yaw := PackedFloat32Array()
+	var size := PackedFloat32Array()
+	var moving := PackedByteArray()
+	for i in _pos.size():
+		if keep[i] == 1:
+			pos.append(_pos[i])
+			vel.append(_vel[i])
+			units.append(_units[i])
+			metal.append(_metal[i])
+			yaw.append(_yaw[i])
+			size.append(_size[i])
+			moving.append(_is_moving[i])
+	_pos = pos
+	_vel = vel
+	_units = units
+	_metal = metal
+	_yaw = yaw
+	_size = size
+	_is_moving = moving
+	_slot.resize(_pos.size())
+	_moving.clear()
+	for i in _pos.size():
+		if _is_moving[i] == 1:
+			_moving.append(i)
+	_dirty = true
+
+
 func _start_moving(i: int) -> void:
 	if _is_moving[i] == 0:
 		_is_moving[i] = 1
@@ -323,16 +385,26 @@ func _rebuild() -> void:
 		var b := PackedFloat32Array()
 		b.resize(cap * 12)
 		buffers.append(b)
-	for i in _pos.size():
-		var t := _transform(i)
-		var b := buffers[_group_of(i)]
-		var o := _slot[i] * 12
-		var row := [t.basis.x.x, t.basis.y.x, t.basis.z.x, t.origin.x,
-			t.basis.x.y, t.basis.y.y, t.basis.z.y, t.origin.y,
-			t.basis.x.z, t.basis.y.z, t.basis.z.z, t.origin.z]
-		for k in 12:
-			b[o + k] = row[k]
-		buffers[_group_of(i)] = b
+	for g in _groups.size():
+		var b := buffers[g]  # filled one group at a time, so the copy is written in place
+		for i in _pos.size():
+			if _group_of(i) != g:
+				continue
+			var t := _transform(i)
+			var o := _slot[i] * 12
+			b[o] = t.basis.x.x
+			b[o + 1] = t.basis.y.x
+			b[o + 2] = t.basis.z.x
+			b[o + 3] = t.origin.x
+			b[o + 4] = t.basis.x.y
+			b[o + 5] = t.basis.y.y
+			b[o + 6] = t.basis.z.y
+			b[o + 7] = t.origin.y
+			b[o + 8] = t.basis.x.z
+			b[o + 9] = t.basis.y.z
+			b[o + 10] = t.basis.z.z
+			b[o + 11] = t.origin.z
+		buffers[g] = b
 	for g in _groups.size():
 		_groups[g].multimesh.buffer = buffers[g]
 		_groups[g].multimesh.visible_instance_count = _used[g]

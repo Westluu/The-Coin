@@ -17,6 +17,8 @@ var smash := Smash.new()
 var yard := Yard.new()
 var scrap_field := ScrapField.new()
 var orders := Orders.new()
+
+@onready var conveyor: Conveyor = %Conveyor
 var fx := Fx.new()
 var hud: Hud = preload("res://ui/hud.tscn").instantiate()
 var signpost_panel: SignpostPanel = preload("res://ui/signpost_panel.tscn").instantiate()
@@ -63,6 +65,10 @@ func setup(location_: LocationDef, state_: RunState, profile_: ProfileState, flo
 	glove.setup(stats)
 	glove.swung.connect(smash.resolve)
 	glove.swept.connect(scrap_field.push)
+	# The mint machine arrives in step 2.3; until then the belt has nowhere to put scrap, so
+	# it fills and stalls, and nothing is lost.
+	conveyor.setup(scrap_field, func(_metal: MetalDef, _units: int) -> bool: return false)
+	conveyor.stalled_changed.connect(Events.conveyor_stalled.emit)
 	flow.state_changed.connect(_on_flow_changed)
 
 
@@ -111,6 +117,7 @@ func _physics_process(delta: float) -> void:
 	orders.tick(delta)
 	yard.tick(delta)
 	scrap_field.tick(delta)
+	conveyor.tick(delta)
 	if flow.state == Flow.State.ARRIVING:
 		_arriving_left -= delta
 		if _arriving_left <= 0.0:

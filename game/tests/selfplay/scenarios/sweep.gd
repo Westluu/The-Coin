@@ -4,8 +4,8 @@ extends SelfPlayScenario
 ## strokes. Passes when at least 90% of the units end inside B.
 
 const START := 2.0
-const A := Vector3(-5, 0, 1.5)
-const B := Vector3(3, 0, 1.5)
+const A := Vector3(-4, 0, -2.5)  ## clear of the conveyor's mouth (x -7.4 to -5.4, z 1.3 to 2.6)
+const B := Vector3(4, 0, -2.5)
 const BOX_HALF := Vector2(1.3, 1.3)
 const SWEEP_FOR := 5.0
 const STROKE := 0.9          ## seconds a stroke takes

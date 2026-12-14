@@ -7,6 +7,8 @@
 [ext_resource type="PackedScene" path="res://features/tank/tank.tscn" id="5"]
 [ext_resource type="Script" path="res://features/glove/glove.gd" id="6"]
 [ext_resource type="Script" path="res://features/upgrades/signpost.gd" id="7"]
+[ext_resource type="Script" path="res://features/scrap/conveyor.gd" id="8"]
+[ext_resource type="PackedScene" path="res://art/models/factory-kit/indicator-special-arrow.glb" id="9"]
 
 [node name="Basement" type="Node3D"]
 script = ExtResource("1")
@@ -43,6 +45,21 @@ title = "Orders"
 [node name="DropZone" type="Marker3D" parent="."]
 unique_name_in_owner = true
 position = Vector3(6.6, 0, -2.6)
+
+[node name="Conveyor" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("8")
+
+[node name="BeltStart" type="Marker3D" parent="Conveyor"]
+position = Vector3(-6.4, 0.42, 1.2)
+
+[node name="BeltEnd" type="Marker3D" parent="Conveyor"]
+position = Vector3(-6.4, 0.42, -2.5)
+
+[node name="MouthPad" parent="Conveyor" instance=ExtResource("9")]
+position = Vector3(-6.4, 0.01, 1.95)
+rotation = Vector3(0, -1.5708, 0)
+scale = Vector3(1.3, 1, 2)
 
 [node name="Glove" type="Node3D" parent="."]
 unique_name_in_owner = true

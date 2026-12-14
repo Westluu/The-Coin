@@ -50,8 +50,10 @@ func check() -> Array[String]:
 	var field := (world as Game).run.scrap_field
 	if _reached_cap_at < 0.0:
 		out.append("never reached the cap of %d pieces" % field.cap)
-	if field.total_units() != _sent:
-		out.append("units lost: %d of %d" % [field.total_units(), _sent])
+	# Scrap that lands in the conveyor's mouth rides the belt: it counts as kept.
+	var kept := field.total_units() + (world as Game).run.conveyor.units_on_belt()
+	if kept != _sent:
+		out.append("units lost: %d of %d (floor %d, belt %d)" % [kept, _sent, field.total_units(), kept - field.total_units()])
 	if field.piece_count() > field.cap:
 		out.append("%d pieces, over the cap" % field.piece_count())
 	var tick_p95 := percentile(_ticks, 0.95)
