@@ -4,9 +4,13 @@
 cd "$(dirname "$0")/../.." || exit 1
 seed=${1:-1}
 failed=0
-for scenario in boot swing smash order economy scrap_load sweep sweep_load conveyor mint mint_load fence; do
+# A scenario may carry its own options after a colon: name:--speed=4
+for entry in boot swing smash order economy scrap_load sweep sweep_load conveyor mint mint_load fence \
+		loop:--speed=4 pacing:--speed=4; do
+	scenario=${entry%%:*}
+	extra=$(echo "$entry" | sed -n 's/^[^:]*://p')
 	for try in 1 2 3; do
-		out=$(godot --always-on-top --path . -- --selfplay="$scenario" --seed="$seed" 2>&1)
+		out=$(godot --always-on-top --path . -- --selfplay="$scenario" --seed="$seed" $extra 2>&1)
 		code=$?
 		echo "$out" | grep -q "was the window hidden" || break
 		echo "[$scenario] window hidden, retrying"

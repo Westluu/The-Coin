@@ -508,18 +508,35 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
 
 ### 2.6 The auto-player and the full loop (playtest)
 
-- [ ] **Depends on:** 2.5 and 1.7.
-- [ ] **Files:** `tests/selfplay/autoplayer.gd`, `tests/selfplay/scenarios/loop.gd`, `tests/selfplay/scenarios/pacing.gd`, `data/pacing_targets.tres`, `tests/selfplay/run_all.sh`.
-- [ ] **The change:**
+- [x] **Depends on:** 2.5 and 1.7.
+- [x] **Files:** `tests/selfplay/autoplayer.gd`, `tests/selfplay/scenarios/loop.gd`, `tests/selfplay/scenarios/pacing.gd`, `data/pacing_targets.tres`, `tests/selfplay/run_all.sh`.
+- [x] **The change:**
   - The auto-player orders, smashes, sweeps into the mouth, cashes out at the fence and orders used junk with its earnings.
   - The `pacing` scenario prints the time of first coins, first cash and first paid order.
-- [ ] **What you see:** the game plays itself through whole loops.
-- [ ] **Live:** `--selfplay=loop --seed=5 --speed=4` runs 3 game minutes. It passes when:
+- [x] **What you see:** the game plays itself through whole loops.
+- [x] **Live:** `--selfplay=loop --seed=5 --speed=4` runs 3 game minutes. It passes when:
   - at least one used-junk order is paid with cash that came from the fence;
   - no income comes from `cheat`;
   - the conveyor is never stalled for more than 10 seconds in a row.
-- [ ] **Perf:** frame time over the whole loop run. Fail if the 95th percentile is over the baseline plus 4 ms.
+- [x] **Perf:** frame time over the whole loop run. Fail if the 95th percentile is over the baseline plus 4 ms.
 - [ ] **Playtest:** you play 10 minutes from a fresh start. Write down where it drags, as development plan step 3 describes.
+- **Built Dec 13, 2026, waiting for the playtest.** Evidence:
+  - `loop --seed=5 --speed=4` passes over 3 game minutes:
+    - 6 used-junk orders, 5 of them paid with fence cash;
+    - the longest conveyor stall was 5.1 s;
+    - income `press: 618, fence: 309`, nothing from cheats;
+    - frame cost p95 3.03 ms (limit 5.43 ms).
+  - `pacing --seed=5 --speed=4`: first coins at 24.4 s (target 45 s), first cash at 33.8 s (target 60 s), first order paid with earned cash at 34.5 s (target 75 s).
+  - `run_all.sh 1`: ALL PASS. It runs both milestones' 14 scenarios, with loop and pacing at speed 4, plus the same-result check.
+
+  Notes:
+  - The auto-player (`tests/selfplay/autoplayer.gd`) goes down a priority list each tick: smash the nearest landed junk, sweep loose scrap into the mouth, tap the machine for a part batch, cash out when there is nothing to smash or sweep, then order (used junk if affordable, else the rusted heap). It plays through real input only.
+  - The pacing target is "first order paid with *earned* cash". The plan's "first paid order" happened at 0.4 s on the starting $20 and said nothing about the loop.
+  - The targets live in `data/pacing_targets.tres` (`PacingTargets`). They are first guesses for the playtest to tune.
+  - Game layout bugs the auto-player found:
+    - The delivery pad sat behind the signpost from the camera, so every swing at fresh junk clicked the signpost instead. The pad moved to (6.6, 1.2), front right.
+    - A click counted as a UI click whenever the mouse rested on UI, even with a scripted aim. `Controls.pointer_over_ui()` now applies only when the pointer is what aims. Self-play also marks real-mouse events handled, so they can't reach the HUD.
+  - Loop runs repeat only roughly. Clicks are paced by drawn frames, which vary with machine load at speed 4. The rules stay deterministic (same_result). The loop reports scrap tick, push time and piece counts. Two seed-1 runs once showed a frame p95 of about 10 ms, and reruns showed 2.9 ms. That points to machine load, but it is worth watching.
 
 **Milestone 2 done when:** `tests/selfplay/run_all.sh` passes every scenario from both milestones, and the playtest notes are written into this file.
 

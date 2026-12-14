@@ -152,7 +152,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.7, 0, -7.4)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.7, 0, -7.4)
 
 [node name="warning-orange2" type="Node3D" parent="." unique_id=455434186 instance=ExtResource("12_xdc6q")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.6, 0.01, -2.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.6, 0.01, 1.2)
 
 [node name="OldCar" type="Node3D" parent="." unique_id=1708783197 instance=ExtResource("13_eoypb")]
 transform = Transform3D(0.37256092, -0.052360028, 1.0336618, 0.15309042, 1.0892949, 0, -1.0236024, 0.14385794, 0.3762223, -2.4, 0.3, -5)

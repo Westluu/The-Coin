@@ -42,6 +42,7 @@ func _ready() -> void:
 
 func _input(event: InputEvent) -> void:
 	if _selfplay and event is InputEventMouse and event.device != SELFPLAY_DEVICE:
+		get_viewport().set_input_as_handled()  # and keep it from the HUD and panels too
 		return
 	if event is InputEventMouseMotion or event is InputEventMouseButton:
 		pointer = event.position
@@ -86,6 +87,14 @@ func pointer_ray() -> Array[Vector3]:
 	if scripted_aim != Vector3.INF:
 		return [camera.global_position, (scripted_aim - camera.global_position).normalized()]
 	return [camera.project_ray_origin(pointer), camera.project_ray_normal(pointer)]
+
+
+## Whether a click now would land on the UI. Only when the pointer is what aims: with a
+## scripted aim the pointer may rest anywhere, such as on a button it clicked earlier.
+func pointer_over_ui() -> bool:
+	if scripted_aim != Vector3.INF or camera == null:
+		return false
+	return camera.get_viewport().gui_get_hovered_control() != null
 
 
 ## WASD as a direction on the ground (x right, z toward the camera), length <= 1.

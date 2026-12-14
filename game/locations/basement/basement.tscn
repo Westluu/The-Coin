@@ -47,7 +47,7 @@ title = "Orders"
 
 [node name="DropZone" type="Marker3D" parent="."]
 unique_name_in_owner = true
-position = Vector3(6.6, 0, -2.6)
+position = Vector3(6.6, 0, 1.2)
 
 [node name="Conveyor" type="Node3D" parent="."]
 unique_name_in_owner = true

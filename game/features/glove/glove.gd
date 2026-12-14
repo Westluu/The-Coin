@@ -74,7 +74,7 @@ func tick(delta: float) -> void:
 		_click()
 	var held := active and Input.is_action_pressed("sweep")
 	# A sweep starts only on the floor, not over a panel; once started it carries on.
-	var sweeping := held and (_sweeping or get_viewport().gui_get_hovered_control() == null)
+	var sweeping := held and (_sweeping or not Controls.pointer_over_ui())
 	var head := Controls.aim()
 	if sweeping and _sweeping:
 		var moved := Vector3(head.x - _broom_head.x, 0, head.z - _broom_head.z)
@@ -123,7 +123,7 @@ func _process(delta: float) -> void:
 func _click() -> void:
 	if _sweeping:
 		return  # the broom never smashes
-	if get_viewport().gui_get_hovered_control() != null:
+	if Controls.pointer_over_ui():
 		return
 	var ray := Controls.pointer_ray()
 	# Signposts, the machine: anything in "clickables" with hit_by_ray() and press().
