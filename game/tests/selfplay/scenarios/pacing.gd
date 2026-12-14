@@ -25,6 +25,9 @@ func start() -> void:
 			_first(&"first_cash"))
 	# An order paid with earned cash: one the starting cash, less what was spent before,
 	# couldn't have covered.
+	Events.tank_broken.connect(func() -> void:
+		if _began >= 0.0:
+			_first(&"first_game_over"))
 	Events.order_placed.connect(func(order: OrderDef) -> void:
 		if order.price.amount <= 0.0 or _began < 0.0:
 			return
@@ -63,6 +66,8 @@ func check() -> Array[String]:
 
 func summary() -> String:
 	var parts: Array[String] = []
+	if _firsts.has(&"first_game_over"):
+		parts.append("first game over %.1f s" % _firsts[&"first_game_over"])
 	for name: StringName in TARGETS.targets:
 		parts.append("%s %s (target %.0f s)" % [name, ("%.1f s" % _firsts[name]) if _firsts.has(name) else "never", TARGETS.targets[name]])
 	return "; ".join(parts)

@@ -18,6 +18,9 @@ const STRAY_UNITS := 3         ## leave this little scrap behind rather than cha
 
 var run: Run
 var actions: Array[String] = []   # what it did, for the report
+## A busy player leaves sleeping bots alone and only defends once they wake (`--busy`), so
+## the defence itself gets tested; a careful one smashes them asleep for the bonus.
+var smash_sleeping := true
 
 var _time := 0.0
 var _next_swing := 0.0
@@ -87,7 +90,7 @@ func _smash_target() -> Vector3:
 			asleep = bot
 	if awake:
 		return awake.position
-	if asleep:
+	if asleep and smash_sleeping:
 		return asleep.position
 	var junk := _nearest_junk()
 	return junk.position if junk else Vector3.INF
@@ -195,7 +198,7 @@ func _cash_out() -> bool:
 # 5. Order -------------------------------------------------------------------------------
 
 func _order() -> void:
-	if run.yard.count() > 0 or run.bots.pieces().size() > 0:
+	if run.yard.count() > 0 or (smash_sleeping and run.bots.pieces().size() > 0):
 		return
 	var used := Catalog.order(&"used_junk")
 	var heap := Catalog.order(&"rusted_heap")

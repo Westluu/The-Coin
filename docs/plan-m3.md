@@ -201,18 +201,29 @@ Not in this milestone:
 
 ### 3.6 The auto-player defends, and the loop with danger
 
-- [ ] **Files:** `tests/selfplay/autoplayer.gd`, `tests/selfplay/scenarios/{loop,pacing}.gd`, `data/pacing_targets.tres`.
-- [ ] **The change:**
+- [x] **Files:** `tests/selfplay/autoplayer.gd`, `tests/selfplay/scenarios/{loop,pacing}.gd`, `data/pacing_targets.tres`.
+- [x] **The change:**
   - The auto-player smashes an awake bot near the tank before anything else, then sleeping bots, then junk.
   - The loop runs with danger.
   - The pacing report adds the first game over, if any.
-- [ ] **Live:** `loop --seed=5 --speed=4` runs 5 game minutes with bots in orders. It passes when:
+- [x] **Live:** `loop --seed=5 --speed=4` runs 5 game minutes with bots in orders. It passes when:
   - the auto-player keeps the tank from breaking while it plays sensibly;
   - a used-junk order is still paid from fence cash;
   - the frame cost stays in budget.
 
   A separate `neglect` scenario lets bots wake without defending. It passes when the tank breaks, and game over takes only the coin pile.
-- [ ] **Perf:** the frame cost over the loop run stays under the baseline plus 4 ms.
+- [x] **Perf:** the frame cost over the loop run stays under the baseline plus 4 ms.
+- **Built Dec 13, 2026.** Evidence:
+  - `loop --seed=5 --speed=4` over 5 game minutes: 6 bots broken, 0 woke, no tank hits and no game over. 9 used-junk orders, 8 paid by the fence. No jams, frame p95 3.40 ms. Seed 1 is alike: 5 bots, 8 of 9 orders paid by the fence.
+  - `loop --busy` (the auto-player ignores sleeping bots and only defends once they wake): 6 bots woke and all 6 were smashed before any hit landed. No game over, 8 of 9 orders paid by the fence.
+  - `neglect`: two bots left alone break the tank in 9.3 s. Game over takes the 50 coins and keeps the $20 cash, and play resumes with a full tank.
+  - `run_all.sh 1`: ALL PASS, with both loops, `neglect` and every earlier scenario.
+
+  Notes:
+  - **A finding for the playtest.** A careful player never feels danger. Bots sleep 8 to 14 s, and smashing them asleep pays 6 to 7 times the scrap, so the auto-player breaks every bot before it wakes. Danger only arrives when the player is busy elsewhere, which `--busy` simulates. Whether that is the intended feel is the user's call. Shorter wake times, or deliveries with more bots than one swing can reach, would raise it.
+  - The loop's stall check now fails only on a *jam*: the belt stalled while the machine isn't melting. A stall behind a busy machine is a backlog, which the design wants visible. Sleeping-bot payouts (60 to 84 units at once) back the belt up for up to 20 s at the machine's base speed (20 units per 7 s). That is reported as the longest backlog, a pacing number for upgrades.
+  - `pacing` records the first game over when there is one.
+  - `run_all` options are comma-separated (`loop:--speed=4,--busy`).
 
 **Milestone 3 done when:** `run_all.sh` passes every scenario from milestones 1 to 3, and a reviewer agent has checked the milestone.
 
