@@ -18,6 +18,10 @@ func _init(make: Callable, count: int) -> void:
 		_free.append(make.call())
 
 
+func in_use() -> int:
+	return _in_use
+
+
 func take() -> Node:
 	if _free.is_empty():
 		return null

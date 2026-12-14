@@ -14,7 +14,8 @@ const ONE_TO_ONE := 40         ## up to this many coins, one coin is drawn per c
 var pickups: Pool
 
 var _stacks: MultiMeshInstance3D
-var _shown := 0
+var _shown := 0       # coins drawn now
+var _target := 0      # coins the wallet's amount calls for; the press's coins arrive by air
 var _looks: Dictionary[StringName, StandardMaterial3D] = {}
 var _pop := 0.0
 
@@ -34,7 +35,17 @@ func _ready() -> void:
 
 
 func setup(wallet: Wallet) -> void:
-	_show(wallet.amount(Price.Currency.COINS))
+	_target = coins_shown(wallet.amount(Price.Currency.COINS))
+	_set_shown(_target)
+
+
+## What the pile shows once every coin in the air has landed.
+func target() -> int:
+	return _target
+
+
+func shown() -> int:
+	return _shown
 
 
 ## How many coins the pile draws for a wallet holding `coins`: one each up to ONE_TO_ONE,
@@ -50,17 +61,30 @@ func top() -> Vector3:
 	return global_position + Vector3(0, 0.1 + level * COIN_THICKNESS, 0)
 
 
-func _on_money_changed(currency: Price.Currency, amount: float, _delta: float, _source: StringName) -> void:
-	if currency == Price.Currency.COINS:
-		_show(amount)
+## Coins from the press build the pile as their pickups land; any other change (a cheat,
+## game over) shows at once.
+func _on_money_changed(currency: Price.Currency, amount: float, _delta: float, source: StringName) -> void:
+	if currency != Price.Currency.COINS:
+		return
+	_target = coins_shown(amount)
+	if source != &"press" or _target < _shown:
+		_set_shown(_target)
 
 
-func _show(coins: float) -> void:
-	var shown := coins_shown(coins)
-	if shown > _shown:
+func _set_shown(count: int) -> void:
+	if count > _shown:
 		_pop = 1.0
-	_shown = shown
+	_shown = count
 	_stacks.multimesh.visible_instance_count = _shown
+
+
+## A pickup landed: the pile takes its share of what is still to arrive.
+func _on_landed() -> void:
+	var flying := pickups.in_use()
+	if flying <= 0:
+		_set_shown(_target)
+	elif _shown < _target:
+		_set_shown(_shown + ceili(float(_target - _shown) / (flying + 1)))
 
 
 ## Stacks of coins lying flat, filled a layer at a time across the stacks so the pile grows
@@ -78,21 +102,53 @@ func _place_coins() -> void:
 
 
 func _on_stamped(batch: Dictionary[StringName, int], _coins: float, at: Vector3) -> void:
+	var counts := pickup_counts(batch, PER_BATCH)
+	var i := 0
+	for id in counts:
+		for k in counts[id]:
+			var pickup := pickups.take() as CoinPickup
+			if pickup == null:
+				_set_shown(_target)  # the pool is busy: the coins are credited anyway
+				return
+			pickup.fly(at, top() + Vector3(randf_range(-0.4, 0.4), 0, randf_range(-0.3, 0.3)), i * 0.025, _look(id))
+			i += 1
+	if i == 0:
+		_set_shown(_target)
+
+
+## How many pickups each metal of a batch launches: shares of `most` by units, by largest
+## remainder so they add up to at most `most`, and at least one for every metal present.
+static func pickup_counts(batch: Dictionary[StringName, int], most: int) -> Dictionary[StringName, int]:
 	var total := 0
 	for id in batch:
 		total += batch[id]
+	var out: Dictionary[StringName, int] = {}
 	if total <= 0:
-		return
-	var count := mini(total, PER_BATCH)
-	var i := 0
+		return out
+	var count := mini(total, most)
+	var left := count
+	var remainders: Array = []
 	for id in batch:
-		var share := roundi(float(batch[id]) / total * count)
-		for k in share:
-			var pickup := pickups.take() as CoinPickup
-			if pickup == null:
-				return  # the pool is busy: the coins are credited anyway
-			pickup.fly(at, top() + Vector3(randf_range(-0.4, 0.4), 0, randf_range(-0.3, 0.3)), i * 0.025, _look(id))
-			i += 1
+		if batch[id] <= 0:
+			continue
+		var exact := float(batch[id]) / total * count
+		out[id] = maxi(int(floor(exact)), 1)
+		left -= out[id]
+		remainders.append([exact - floor(exact), id])
+	remainders.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0] or (a[0] == b[0] and String(a[1]) < String(b[1])))
+	for r: Array in remainders:
+		if left <= 0:
+			break
+		out[r[1]] += 1
+		left -= 1
+	# Floors of 1 can overshoot when there are many small metals: take back from the biggest.
+	while left < 0:
+		var biggest: StringName = out.keys().reduce(func(a: StringName, b: StringName) -> StringName: return a if out[a] >= out[b] else b)
+		if out[biggest] <= 1:
+			break
+		out[biggest] -= 1
+		left += 1
+	return out
 
 
 func _process(delta: float) -> void:
@@ -104,6 +160,7 @@ func _make_pickup() -> CoinPickup:
 	var pickup := CoinPickup.new()
 	pickup.landed.connect(func(p: CoinPickup) -> void:
 		pickups.give(p)
+		_on_landed()
 		Sfx.play("collect", 1.0 + randf() * 0.3))
 	add_child(pickup)
 	return pickup

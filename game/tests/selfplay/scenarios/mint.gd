@@ -20,7 +20,7 @@ var _batches := 0
 
 func start() -> void:
 	seconds = START + 30.0
-	shot_times = [START + 4.0, START + 9.6, START + 10.0]  # melting, the stamp, coins flying
+	shot_times = [START + 4.0, START + 9.65, START + 9.9]  # melting, coins leaving the chute, coins landing
 	Events.coins_stamped.connect(func(_b: Dictionary[StringName, int], coins: float, _at: Vector3) -> void:
 		_batches += 1
 		if _first_at < 0.0:
@@ -60,8 +60,12 @@ func check() -> Array[String]:
 		out.append("all coins by %.2f s after placing, allowed %.2f s" % [_all_at - _placed_at, _all_by])
 	if not is_equal_approx(run.state.wallet.coins, _expected_all):
 		out.append("wallet has %s coins, expected exactly %s" % [run.state.wallet.coins, _expected_all])
-	if run.coin_pile.pickups.most_in_use > CoinPile.POOL_SIZE:
-		out.append("%d pickups in use, more than the pool's %d" % [run.coin_pile.pickups.most_in_use, CoinPile.POOL_SIZE])
+	if run.coin_pile.pickups.most_in_use == 0:
+		out.append("no coin pickups flew")
+	if run.coin_pile.pickups.in_use() != 0:
+		out.append("%d pickups never came back to the pool" % run.coin_pile.pickups.in_use())
+	if run.coin_pile.shown() != CoinPile.coins_shown(run.state.wallet.coins):
+		out.append("the pile shows %d coins, the wallet's %s coins call for %d" % [run.coin_pile.shown(), run.state.wallet.coins, CoinPile.coins_shown(run.state.wallet.coins)])
 	if run.machine.hopper_units() > 0 or run.machine.is_melting() or run.conveyor.lot_count() > 0:
 		out.append("scrap left: hopper %d, melting %s, belt %d lots" % [run.machine.hopper_units(), run.machine.is_melting(), run.conveyor.lot_count()])
 	return out

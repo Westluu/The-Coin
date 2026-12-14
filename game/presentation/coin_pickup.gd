@@ -17,6 +17,7 @@ var _meshes: Array[MeshInstance3D] = []
 
 
 func _init() -> void:
+	top_level = true  # it flies in world space, whatever it hangs under
 	var model: Node3D = MODEL.instantiate()
 	model.scale = Vector3.ONE * 0.8
 	add_child(model)

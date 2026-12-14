@@ -467,7 +467,7 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
 - [x] **Perf:** the frame time while a batch of 500 units is stamped stays under the baseline plus 3 ms at the 95th percentile.
 - [ ] **Review:** the machine reads as working from the camera. The ding is satisfying.
 - **Built Dec 13, 2026, waiting for review.** Evidence:
-  - Unit runner: `68 passed`. Three pool tests check that it reuses nodes, never makes more than its size, and reports a double give as an error that changes nothing.
+  - Unit runner: `72 passed`. Three pool tests check that it reuses nodes, never makes more than its size, and reports a double give as an error that changes nothing.
   - `mint --seed=4 --shots=/tmp/m2` passes as in 2.3, with at most 20 of 200 pickups in use.
   - **Perf (`mint_load`):** a 500-unit batch stamped at once (900 coins) launches 60 pickups. Frame cost p95 is 2.20 ms (limit 4.43 ms).
   - `run_all.sh 1`: ALL PASS.
@@ -478,6 +478,12 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
   - The coin pile (`presentation/coin_pile.gd`) replaces the yard's static coin cylinders. It is six stacks of Kenney's coin, one coin per coin up to 40, then growing more slowly up to 180.
   - Pickups (`presentation/coin_pickup.gd`) are pooled (200), at most 60 a batch. They are split by metal, tinted by metal, and fly in an arc from the chute to the pile's top. Each lands with a collect sound.
   - Found on the way: Godot turns processing back on at ready when `_process` exists. Every idle pickup "landed" on its first frame and was given back to the pool twice, so no coins ever flew. Pickups now switch processing off in `_ready`, and `Pool.give` reports a double give as an error, which fails any test.
+  - **Reviewer agent's findings, fixed:**
+    - The pickups were drawn in the wrong place. They are children of the pile but were given world positions, so they flew off-screen behind the machine. They are `top_level` now and arc from the chute onto the pile.
+    - The pile no longer pops to full at the stamp. The press's coins build it as their pickups land, while other changes (cheats) still show at once.
+    - Per-metal shares used `roundi`, which could launch 61 pickups or skip a small metal. They use largest remainder now, so there are at most 60 and every metal gets at least one (`test_coin_pile`).
+    - The pickup check could not fail. `mint` now fails if no pickup flew, if any never came back to the pool, or if the pile doesn't match the wallet. The reviewer's mutants (pickups never returned, a pile deaf to money) both fail it now.
+  - **For the review:** the camera, approved in 1.4, cuts the machine off at the top left, and the glow reads faint at that distance. Say if the machine should move or the camera reframe.
 
 ### 2.5 The fence
 
