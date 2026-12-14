@@ -22,6 +22,8 @@ const TICKS_PER_SECOND := 60         ## Game ticks per game second, at every spe
 signal started
 
 var active := false
+## Money earned, by source, from Events.money_changed: the pacing report reads it.
+var income: Dictionary[StringName, float] = {}
 var run_seed := 1                        ## Read by Game when it starts a run.
 
 var _scenario: SelfPlayScenario
@@ -54,6 +56,9 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	_scenario = script.new()
+	Events.money_changed.connect(func(_c: Price.Currency, _a: float, delta: float, source: StringName) -> void:
+		if delta > 0.0:
+			income[source] = income.get(source, 0.0) + delta)
 	run_seed = int(args.get("seed", "1"))
 	_shots = args.get("shots", "")
 	# Faster than real time: more ticks per second, each still 1/60 s of game
@@ -149,6 +154,8 @@ func _finish() -> void:
 	if _wrong_ticks > 0:
 		failures.append("%d ticks were not 1/%d s long" % [_wrong_ticks, TICKS_PER_SECOND])
 	var verdict := "PASS" if failures.is_empty() else "FAIL"
+	if not income.is_empty():
+		print("INCOME ", ", ".join(income.keys().map(func(k: StringName) -> String: return "%s: %s" % [k, Money.format(income[k])])))
 	print("SELFPLAY %s after %.1fs (seed %d): %s" % [verdict, _time, run_seed, _scenario.summary()])
 	for f in failures:
 		print("  - ", f)

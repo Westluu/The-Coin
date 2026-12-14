@@ -269,13 +269,13 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
   - Hit-stop, a white flash, squash and stretch, cracks and screen shake, all driven by `smashed`, `junk_hit` and `scrap_burst`.
   - Sound on every hit, from Prototype 1's list.
   - Each effect can be switched off in the F1 menu.
-- [ ] **What you see:** smashing feels like Prototype 1. This is judged in the review.
+- [x] **What you see:** smashing feels like Prototype 1. Approved in review.
 - [x] **Live:**
   - `--selfplay=smash --shots=/tmp/m1-juice` passes as before.
   - The same run with every effect switched off (`--juice=off`) gives the same `total_units`, which proves the juice changes no rule.
 - [x] **Perf:** the frame time during the smash scenario stays under the baseline plus 3 ms at the 95th percentile.
-- [ ] **Review:** play for 2 minutes and compare with `prototypes/01-smash-sweep`.
-- **Built Dec 13, 2026, waiting for review.** Evidence:
+- [x] **Review:** play for 2 minutes and compare with `prototypes/01-smash-sweep`.
+- **Done Dec 13, 2026, approved in review after two reviewer-agent passes. Cracks are still deferred.** Evidence:
   - `smash --seed=1 --shots=/tmp/m1-juice` passes: 18 `junk_hit`, 60 units, frame cost p95 1.63 ms (limit 4.43 ms).
   - `tests/selfplay/same_result.sh 1` runs smash with juice on, with `--juice=off` and at `--speed=8`. All three end in the same scrap state (`814514821`), not only the same unit count. With Run's guard against 0 s ticks removed, the three states differ and the script fails.
 
@@ -302,19 +302,28 @@ Not in these milestones: bots and the tank's hearts (milestone 3), upgrades, sig
 
 ### 1.10 HUD and cheats
 
-- [ ] **Depends on:** 1.7.
-- [ ] **Files:** `ui/hud.gd`, `autoload/debug.gd` (cheats), `data/orders/used_junk.tres` (a cash price), `tests/selfplay/scenarios/economy.gd`.
-- [ ] **The change:**
+- [x] **Depends on:** 1.7.
+- [x] **Files:** `ui/hud.gd`, `autoload/debug.gd` (cheats), `data/orders/used_junk.tres` (a cash price), `tests/selfplay/scenarios/economy.gd`.
+- [x] **The change:**
   - The HUD shows coins and cash through `money_changed`.
   - Debug cheats add cash or coins through `run.wallet.add(..., &"cheat")`.
   - Used junk costs cash.
-- [ ] **What you see:** coins and cash in the top right.
-- [ ] **Live:** `--selfplay=economy` starts with 0 cash. It passes when:
+- [x] **What you see:** coins and cash in the top right.
+- [x] **Live:** `--selfplay=economy` starts with 0 cash. It passes when:
   - ordering used junk is refused;
   - after a cheat adds 100 cash, the order succeeds;
   - the HUD's cash label equals `Money.format(wallet.cash)`;
   - income by source lists `cheat: 100`.
-- [ ] **Perf:** not applicable.
+- [x] **Perf:** not applicable.
+- **Built Dec 13, 2026.** Evidence:
+  - `economy` passes: used junk is refused at 0 cash. The cheat adds 100 through the wallet, and the order then goes through. The HUD reads `$85`, matching the wallet. Income by source is `cheat: 100`.
+  - `tests/selfplay/run_all.sh 1` prints `ALL PASS`. It runs boot, swing, smash, order, economy, scrap_load and the same-result check.
+
+  Notes:
+  - Used junk already cost $15 cash from step 1.7.
+  - The HUD is `ui/hud.tscn`: coins in gold with a coin mark, cash in green. The number pops on a gain.
+  - The cheats are F2 (+100 cash) and F3 (+100 coins), and buttons in the F1 menu. They go through `Debug.add_money`, which calls `run.wallet.add(..., &"cheat")`.
+  - Self-play's runner sums `money_changed` gains by source and prints an `INCOME` line.
 
 **Milestone 1 done when:** every step above passes, and `--selfplay=smash`, `order` and `economy` pass together in one run of `tests/selfplay/run_all.sh`.
 

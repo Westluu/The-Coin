@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## The debug menu (architecture 8.7). F1 shows the frame rate and a switch for each piece
 ## of juice, so its effect can be judged by turning it off. Presentation asks
-## Debug.on(&"shake") before doing that thing. `--juice=off` starts with all of them off,
+## Debug.on(&"shake") before doing that thing. F2 and F3 are cheats that add money. `--juice=off` starts with all of them off,
 ## which self-play uses to prove juice changes no rule. M mutes. Holds no game state.
 
 const SWITCHES: Dictionary[StringName, String] = {
@@ -37,9 +37,22 @@ func _ready() -> void:
 		box.button_pressed = start_on
 		box.toggled.connect(func(pressed: bool) -> void: _on[key] = pressed)
 		list.add_child(box)
+	for cheat: Array in [["+100 cash  (F2)", Price.Currency.CASH], ["+100 coins  (F3)", Price.Currency.COINS]]:
+		var button := Button.new()
+		button.text = cheat[0]
+		button.pressed.connect(add_money.bind(cheat[1], 100.0))
+		list.add_child(button)
 	var hint := Label.new()
 	hint.text = "F1 hide   M mute"
 	list.add_child(hint)
+
+
+## Cheat: money through the wallet like any other income, under its own source so pacing
+## reports leave it out (architecture 8.7). Does nothing outside a run.
+func add_money(currency: Price.Currency, amount: float) -> void:
+	var game := get_tree().current_scene as Game
+	if OS.is_debug_build() and game and game.run:
+		game.run.wallet.add(currency, amount, &"cheat")
 
 
 func on(key: StringName) -> bool:
@@ -59,5 +72,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_F1:
 			if OS.is_debug_build():
 				_panel.visible = not _panel.visible
+		KEY_F2:
+			add_money(Price.Currency.CASH, 100.0)
+		KEY_F3:
+			add_money(Price.Currency.COINS, 100.0)
 		KEY_M:
 			AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))

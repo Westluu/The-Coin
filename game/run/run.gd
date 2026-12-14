@@ -18,6 +18,7 @@ var yard := Yard.new()
 var scrap_field := ScrapField.new()
 var orders := Orders.new()
 var fx := Fx.new()
+var hud: Hud = preload("res://ui/hud.tscn").instantiate()
 var signpost_panel: SignpostPanel = preload("res://ui/signpost_panel.tscn").instantiate()
 
 @onready var glove: Glove = %Glove
@@ -56,6 +57,8 @@ func setup(location_: LocationDef, state_: RunState, profile_: ProfileState, flo
 	gate_signpost.pressed.connect(func(s: Signpost) -> void: signpost_panel.toggle(s, _order_rows))
 	glove.swung.connect(func(_at: Vector3) -> void: signpost_panel.close())
 	add_child(fx)
+	add_child(hud)
+	hud.setup(wallet)
 	Music.play("workshop")
 	glove.setup(stats)
 	glove.swung.connect(smash.resolve)
