@@ -5,6 +5,7 @@ extends Node3D
 ## The only node that turns flow changes into calls on systems.
 
 const ARRIVING_SECONDS := 1.5  ## Bubbles settles in; skippable once there is a skip button
+const BROKEN_SECONDS := 3.0    ## Bubbles flops on the floor before the workshop resets
 
 var location: LocationDef
 var state: RunState
@@ -22,6 +23,7 @@ var orders := Orders.new()
 @onready var machine: MintMachine = %MintMachine
 @onready var coin_pile: CoinPile = %CoinPile
 @onready var fence: Fence = %Fence
+@onready var tank: Tank = %Tank
 var fx := Fx.new()
 var hud: Hud = preload("res://ui/hud.tscn").instantiate()
 var signpost_panel: SignpostPanel = preload("res://ui/signpost_panel.tscn").instantiate()
@@ -31,6 +33,7 @@ var signpost_panel: SignpostPanel = preload("res://ui/signpost_panel.tscn").inst
 @onready var drop_zone: Marker3D = %DropZone
 
 var _arriving_left := 0.0
+var _broken_left := 0.0
 var _queued: Array[Callable] = []
 
 
@@ -48,6 +51,10 @@ func setup(location_: LocationDef, state_: RunState, profile_: ProfileState, flo
 		system.name = system.get_script().get_global_name()
 		add_child(system)
 	rebuild_stats()
+	tank.setup(state.tank, stats)
+	tank.was_hit.connect(Events.tank_hit.emit)
+	tank.repaired.connect(Events.tank_repaired.emit)
+	tank.broken.connect(_on_tank_broken)
 	smash.setup(stats, yard)
 	smash.smashed.connect(Events.smashed.emit)
 	yard.junk_hit.connect(Events.junk_hit.emit)
@@ -64,7 +71,7 @@ func setup(location_: LocationDef, state_: RunState, profile_: ProfileState, flo
 	glove.swung.connect(func(_at: Vector3) -> void: signpost_panel.close())
 	add_child(fx)
 	add_child(hud)
-	hud.setup(wallet)
+	hud.setup(wallet, tank)
 	coin_pile.setup(wallet)
 	Music.play("workshop")
 	glove.setup(stats)
@@ -113,9 +120,28 @@ func rebuild_stats() -> void:
 	stats.rebuild(Catalog.stat_bases(), state.upgrade_levels, upgrades, [])
 
 
+## The tank doesn't know what breaking means; Run does. In Playing it is game over.
+func _on_tank_broken() -> void:
+	Events.tank_broken.emit()
+	if flow.state == Flow.State.PLAYING:
+		flow.go(Flow.State.TANK_BROKEN)
+
+
 func _on_flow_changed(_from: Flow.State, to: Flow.State) -> void:
 	if to == Flow.State.ARRIVING:
 		_arriving_left = ARRIVING_SECONDS
+	elif to == Flow.State.TANK_BROKEN:
+		# Game over costs the coin pile and the yard; cash, upgrades and the machine stay.
+		wallet.lose_coin_pile()
+		clear_yard()
+		_broken_left = BROKEN_SECONDS
+
+
+## Empties the yard: junk, loose scrap and what rides the belt. Bots join in step 3.2.
+func clear_yard() -> void:
+	yard.clear()
+	scrap_field.clear()
+	conveyor.clear()
 
 
 func _process(_delta: float) -> void:
@@ -146,4 +172,9 @@ func _physics_process(delta: float) -> void:
 	if flow.state == Flow.State.ARRIVING:
 		_arriving_left -= delta
 		if _arriving_left <= 0.0:
+			flow.go(Flow.State.PLAYING)
+	elif flow.state == Flow.State.TANK_BROKEN:
+		_broken_left -= delta
+		if _broken_left <= 0.0:
+			tank.repair_free()
 			flow.go(Flow.State.PLAYING)

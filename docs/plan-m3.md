@@ -31,30 +31,40 @@ Not in this milestone:
 
 ### 3.1 The tank's hearts and game over
 
-- [ ] **Files:**
+- [x] **Files:**
   - `features/tank/tank.gd`, now a system, keeping its look;
   - `run/run.gd`, which turns flow changes into calls;
   - `ui/hud.gd`, which shows hearts;
   - `data/stats.tres` (`TANK_HEARTS`);
   - `tests/unit/test_tank.gd`;
   - `tests/selfplay/scenarios/game_over.gd`.
-- [ ] **The change:**
+- [x] **The change:**
   - The tank owns `RunState.tank.hearts` in half hearts, starting at `TANK_HEARTS × 2`.
   - `hit(half_hearts, from) -> bool` and `repair_free()`. Signal `broken`.
   - In Playing, `broken` sends Flow to TankBroken. `Run` then loses the coin pile, clears the yard (junk, scrap, bots, the belt's lots) and repairs the tank for free. After about 3 seconds, Flow returns to Playing.
   - Cash, upgrades, the hopper and the batch are kept (architecture section 5).
-- [ ] **What you see:** hearts top left. Bubbles flops when the tank breaks, then the workshop resets.
-- [ ] **Unit:**
+- [x] **What you see:** hearts top left. Bubbles flops when the tank breaks, then the workshop resets.
+- [x] **Unit:**
   - `hit` takes half hearts and breaks once at 0.
   - A broken tank takes no more hits.
   - `repair_free` fills it.
-- [ ] **Live:** `game_over` puts coins in the wallet, cash in hand, and junk and scrap in the yard, then breaks the tank with hits. It passes when:
+- [x] **Live:** `game_over` puts coins in the wallet, cash in hand, and junk and scrap in the yard, then breaks the tank with hits. It passes when:
   - Flow goes Playing → TankBroken → Playing;
   - coins are 0;
   - cash, the hopper and the batch are unchanged;
   - the yard, the field and the belt are empty;
   - hearts are full.
-- [ ] **Perf:** not applicable.
+- [x] **Perf:** not applicable.
+- **Done Dec 13, 2026.** Evidence:
+  - Unit runner: `76 passed`. Four tank tests cover starting full (3 hearts = 6 half), hits and a single break, a broken tank taking no more hits, and a free repair filling it. A loaded tank keeps its hearts.
+  - `game_over` passes. Flow goes `PLAYING → TANK_BROKEN → PLAYING`. Coins go 80 → 0. Cash ($20) and the hopper (10) are unchanged. The yard, the field and the belt are empty. The tank and the HUD read 6 of 6.
+  - `run_all.sh 1`: ALL PASS.
+
+  Notes:
+  - `Tank` (`features/tank/tank.gd`) keeps its look and gains the rules: `setup`, `hit`, `repair_free`, `target_point`, and signals `was_hit`, `repaired`, `broken`. It doesn't know what breaking means. `Run` does: in Playing it sends Flow to TankBroken, which loses the coin pile and clears the yard (`Run.clear_yard`: junk, scrap, the belt's lots). After 3 s the tank is repaired for free and Flow returns to Playing.
+  - The HUD draws hearts top left (full, half or empty), from `tank_hit` and `tank_repaired`.
+  - The error watcher caught the HUD asking the tank for hearts before the tank was set up. The tank is now set up right after the stats are built.
+  - Bubbles' flop is presentation for 3.4.
 
 ### 3.2 Bots: the actor, its states and one kind
 

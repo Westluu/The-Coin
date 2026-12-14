@@ -6,7 +6,7 @@ seed=${1:-1}
 failed=0
 # A scenario may carry its own options after a colon: name:--speed=4
 for entry in boot swing smash order economy scrap_load sweep sweep_load conveyor mint mint_load fence \
-		loop:--speed=4 pacing:--speed=4; do
+		loop:--speed=4 pacing:--speed=4 game_over; do
 	scenario=${entry%%:*}
 	extra=$(echo "$entry" | sed -n 's/^[^:]*://p')
 	for try in 1 2 3; do

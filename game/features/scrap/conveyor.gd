@@ -46,6 +46,13 @@ func capacity() -> int:
 	return int(_length / GAP) + 1
 
 
+## Empties the belt: game over clears the yard, and the belt's lots are part of it.
+func clear() -> void:
+	_lots.clear()
+	_progress.clear()
+	_set_stalled(false)
+
+
 func lot_count() -> int:
 	return _lots.size()
 

@@ -13,4 +13,7 @@ signal conveyor_stalled(stalled: bool)
 signal melt_started(batch: Dictionary[StringName, int])
 signal coins_stamped(batch: Dictionary[StringName, int], coins: float, at: Vector3)
 signal fenced(coins: float, cash: float)
+signal tank_hit(hearts: int, most: int)
+signal tank_repaired(hearts: int, most: int)
+signal tank_broken
 signal delivery_landed(order: OrderDef, at: Vector3)

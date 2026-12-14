@@ -1,6 +1,14 @@
+class_name Tank
 extends Node3D
-## Bubbles' tank, look only: glass with water, gravel and weed on a striped stand, with
-## Bubbles swimming laps inside. Hearts, hits and repairs arrive in milestone 3.
+## Bubbles' tank (architecture 7.14): the one thing to protect. It owns RunState.tank's
+## hearts, in half hearts. Bots hit it; at 0 it sends `broken` up to Run, which decides what
+## that means (game over in Playing, the boss winning in a fight). Its look is glass with
+## water, gravel and weed on a striped stand, with Bubbles swimming laps inside.
+## Run forwards its signals to Events.
+
+signal was_hit(hearts: int, most: int)
+signal repaired(hearts: int, most: int)
+signal broken
 
 const BubblesScript := preload("res://features/tank/bubbles.gd")
 const WATER := preload("res://art/shaders/water.gdshader")
@@ -11,6 +19,51 @@ var _glass_root: Node3D  # the glass ball and everything in it
 var _bubbles: Node3D
 var _centre := Vector3.ZERO
 var _swim := 0.0
+var _state: RunState.TankState
+var _stats: Stats
+
+
+func setup(state: RunState.TankState, stats: Stats) -> void:
+	_state = state
+	_stats = stats
+	if _state.hearts <= 0:
+		_state.hearts = most()  # a new run starts full
+
+
+## The most half hearts: TANK_HEARTS × 2.
+func most() -> int:
+	return int(_stats.value(Stat.Id.TANK_HEARTS)) * 2
+
+
+func hearts() -> int:
+	return _state.hearts
+
+
+func is_broken() -> bool:
+	return _state.hearts <= 0
+
+
+## Takes `half_hearts`. Returns true if this hit broke the tank. A broken tank takes no more.
+func hit(half_hearts: int, _from: Node3D = null) -> bool:
+	if is_broken():
+		return false
+	_state.hearts = maxi(_state.hearts - half_hearts, 0)
+	was_hit.emit(_state.hearts, most())
+	if is_broken():
+		broken.emit()
+		return true
+	return false
+
+
+## Back to full, for nothing: after game over.
+func repair_free() -> void:
+	_state.hearts = most()
+	repaired.emit(_state.hearts, most())
+
+
+## Where bots aim: the middle of the glass.
+func target_point() -> Vector3:
+	return global_position + Vector3(0, 0.35 + radius, 0)
 
 
 func _ready() -> void:
