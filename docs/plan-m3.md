@@ -1,0 +1,142 @@
+# Plan: milestone 3, danger
+
+Dec 13, 2026 · @West
+
+The task list for milestone 3 of the real game in `game/`, built on milestones 1 and 2 ([plan-m1-m2.md](plan-m1-m2.md)) and designed in [architecture.md](architecture.md) sections 7.13 (Bots) and 7.14 (Tank). Milestone 3 ends when sleeping bots arrive in orders, wake up and go for Bubbles' tank. You smash them, asleep for a big scrap payout or awake to save the tank. A broken tank costs the coin pile and nothing else.
+
+This plan follows the same rules as the milestone 1 and 2 plan:
+- each step is one commit with unit, live and perf checks;
+- a reviewer agent checks each step;
+- self-play scenarios are the live checks.
+
+The user handed the run over on Dec 13, 2026, so review-gated steps don't stop the build. What needs the user's eyes is collected in the last section.
+
+## Steps
+
+| Step | Name | Depends on |
+|---|---|---|
+| 3.1 | The tank's hearts and game over | M2 |
+| 3.2 | Bots: the actor, its states and one kind | 3.1 |
+| 3.3 | Bots in orders, smashing bots | 3.2 |
+| 3.4 | The warning and the juice of danger | 3.3 |
+| 3.5 | Bot parts: a second kind | 3.3 |
+| 3.6 | The auto-player defends, and the loop with danger | 3.4, 3.5 |
+
+Not in this milestone:
+- paid repairs, Bubbles' water spit and bubble shield (those come with upgrades and the tank's signpost in milestone 4);
+- the boss (milestone 5);
+- the casino (milestone 6).
+
+## Milestone 3: danger
+
+### 3.1 The tank's hearts and game over
+
+- [ ] **Files:**
+  - `features/tank/tank.gd`, now a system, keeping its look;
+  - `run/run.gd`, which turns flow changes into calls;
+  - `ui/hud.gd`, which shows hearts;
+  - `data/stats.tres` (`TANK_HEARTS`);
+  - `tests/unit/test_tank.gd`;
+  - `tests/selfplay/scenarios/game_over.gd`.
+- [ ] **The change:**
+  - The tank owns `RunState.tank.hearts` in half hearts, starting at `TANK_HEARTS × 2`.
+  - `hit(half_hearts, from) -> bool` and `repair_free()`. Signal `broken`.
+  - In Playing, `broken` sends Flow to TankBroken. `Run` then loses the coin pile, clears the yard (junk, scrap, bots, the belt's lots) and repairs the tank for free. After about 3 seconds, Flow returns to Playing.
+  - Cash, upgrades, the hopper and the batch are kept (architecture section 5).
+- [ ] **What you see:** hearts top left. Bubbles flops when the tank breaks, then the workshop resets.
+- [ ] **Unit:**
+  - `hit` takes half hearts and breaks once at 0.
+  - A broken tank takes no more hits.
+  - `repair_free` fills it.
+- [ ] **Live:** `game_over` puts coins in the wallet, cash in hand, and junk and scrap in the yard, then breaks the tank with hits. It passes when:
+  - Flow goes Playing → TankBroken → Playing;
+  - coins are 0;
+  - cash, the hopper and the batch are unchanged;
+  - the yard, the field and the belt are empty;
+  - hearts are full.
+- [ ] **Perf:** not applicable.
+
+### 3.2 Bots: the actor, its states and one kind
+
+- [ ] **Files:**
+  - `features/bots/{bots.gd,bot.gd,bot_def.gd}`;
+  - `features/bots/parts/{move_part.gd,attack_part.gd,defend_part.gd,roll.gd,tap.gd,no_defence.gd}`;
+  - `data/bots/rusted_bot.tres`;
+  - the bot model (Blender, `art_src/bots/`);
+  - `tools/validate_data.gd` (every wind-up at least 0.5 s);
+  - `tests/unit/test_bots.gd`;
+  - `tests/selfplay/scenarios/bot_attack.gd`.
+- [ ] **The change:**
+  - A `Bot` runs one state machine: asleep, waking, moving, winding up, attacking, recovering, broken.
+  - A kind is a `BotDef` built from a move part, an attack part and a defend part. Parts hold no state.
+  - The rusted bot rolls slowly to the tank and taps for half a heart after a 1-second wind-up.
+  - `Bots` spawns, finds (`in_circle`) and clears bots, and ticks them from `Run`.
+- [ ] **What you see:** a boxy rusted bot sleeps, wakes, rolls to the tank and taps it.
+- [ ] **Unit:**
+  - a bot sleeps for its rolled wake time;
+  - it reaches the tank and winds up for at least 0.5 s before each hit;
+  - the validator fails a fixture with a 0.3 s wind-up.
+- [ ] **Live:** `bot_attack` spawns one rusted bot. It passes when the tank loses exactly one half heart per attack, each attack after a wind-up of at least 0.5 s, and the first lands within wake time + travel + wind-up + 1 s.
+- [ ] **Perf:** 30 awake bots, with frame cost p95 under the baseline plus 2 ms.
+
+### 3.3 Bots in orders, smashing bots
+
+- [ ] **Files:** `features/orders/order_def.gd` (bot table and chance), `data/orders/*.tres`, `features/junk/smash.gd` (bots in the swing), `tests/selfplay/scenarios/bot_smash.gd`.
+- [ ] **The change:**
+  - Orders roll bots with the run's rng. Rusted heaps bring rusted bots.
+  - A swing hits bots in reach as well as junk.
+  - A bot broken while still asleep bursts 5 to 10 times a junk item's scrap. One broken awake bursts its plain scrap.
+- [ ] **What you see:** some deliveries hold a sleeping bot. Smashing it early pays well.
+- [ ] **Unit:** the same seed gives the same bots in a delivery, and the sleeping-bot payout multiplies the scrap.
+- [ ] **Live:** `bot_smash` smashes one sleeping and one awake rusted bot. It passes when their scrap units match the expected payouts.
+- [ ] **Perf:** not applicable.
+
+### 3.4 The warning and the juice of danger
+
+- [ ] **Files:** `features/bots/bot.gd` (the look), `presentation/fx.gd`, `features/tank/bubbles.gd` (panic), `ui/hud.gd` (hearts pulse), Sfx.
+- [ ] **The change:**
+  - A bot winding up shows a red warning: a flash, a lift and a sound.
+  - The tank shakes and cracks on a hit, and Bubbles panics.
+  - The hearts pulse.
+  - Every effect is driven by `bot_woke`, `bot_warning`, `bot_attacked`, `bot_broken`, `tank_hit` and `tank_broken`, and can be switched off in the F1 menu.
+- [ ] **What you see:** you can read every attack before it lands.
+- [ ] **Live:** `bot_attack` passes with juice on and with `--juice=off`, with the same hearts lost.
+- [ ] **Perf:** the frame cost while 10 bots wind up stays under the baseline plus 3 ms.
+
+### 3.5 Bot parts: a second kind
+
+- [ ] **Files:** `features/bots/parts/{hop.gd,headbutt.gd,lid.gd}`, `data/bots/wander_bot.tres`, `data/orders/used_junk.tres`.
+- [ ] **The change:**
+  - A wandering bot hops and headbutts for a whole heart.
+  - A lid makes its first hit only knock the lid off.
+  - Used junk brings it.
+  - It is a new combination of parts with no new code in `Bot`.
+- [ ] **Unit:**
+  - The lid blocks exactly one hit.
+  - Hop movement arrives within its expected time.
+- [ ] **Live:** `bot_attack` runs with each kind.
+- [ ] **Perf:** not applicable.
+
+### 3.6 The auto-player defends, and the loop with danger
+
+- [ ] **Files:** `tests/selfplay/autoplayer.gd`, `tests/selfplay/scenarios/{loop,pacing}.gd`, `data/pacing_targets.tres`.
+- [ ] **The change:**
+  - The auto-player smashes an awake bot near the tank before anything else, then sleeping bots, then junk.
+  - The loop runs with danger.
+  - The pacing report adds the first game over, if any.
+- [ ] **Live:** `loop --seed=5 --speed=4` runs 5 game minutes with bots in orders. It passes when:
+  - the auto-player keeps the tank from breaking while it plays sensibly;
+  - a used-junk order is still paid from fence cash;
+  - the frame cost stays in budget.
+
+  A separate `neglect` scenario lets bots wake without defending. It passes when the tank breaks, and game over takes only the coin pile.
+- [ ] **Perf:** the frame cost over the loop run stays under the baseline plus 4 ms.
+
+**Milestone 3 done when:** `run_all.sh` passes every scenario from milestones 1 to 3, and a reviewer agent has checked the milestone.
+
+## For the user when they return
+
+- The milestone 2 playtest: 10 minutes from a fresh start, noting where it drags.
+- How each bot looks and how the danger feels (the review gates of 3.2 and 3.4).
+- Whether the pacing targets and the fence rate (0.5) feel right.
+- The phone check the rewrite plan places after milestone 3. It needs a device.
